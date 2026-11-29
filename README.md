@@ -228,10 +228,12 @@ journey and the separate Vercel Preview gate.
 For Vercel deployments, expose Vercel's system variables so the app
 can read `VERCEL_ENV`. Set both `SUPABASE_PREVIEW_PROJECT_REF` and
 `SUPABASE_PRODUCTION_PROJECT_REF` to the same respective non-secret project
-refs in both Vercel environments. Set the other variables in `.env.example`
-separately for each environment: the matching project API URL and publishable
-key, transaction pooler URL on port `6543` without query parameters, and the
-base64-encoded PostgreSQL CA certificate. Keep `DATABASE_URL` server-only.
+refs in both Vercel environments. Set the matching project API URL,
+publishable key, and base64-encoded PostgreSQL CA certificate in each.
+Set `PREVIEW_DATABASE_URL` only in Preview and `DATABASE_URL` only in
+Production. Both are server-only transaction pooler URLs on port `6543`
+without query parameters. Preview never falls back to `DATABASE_URL`.
+Local development still uses `DATABASE_URL` on loopback.
 Vercel Development is not supported.
 
 For email confirmation, enable it in each Supabase project and set that

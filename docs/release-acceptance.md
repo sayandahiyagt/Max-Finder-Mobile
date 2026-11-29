@@ -79,8 +79,9 @@ push, deployment, hosted database write, or production cutover.
    migrations over it. Do not import local fixtures or apply the local seed.
 2. On a stable HTTPS Preview hostname, verify `VERCEL_ENV=preview`, the
    matching API URL, publishable and server-only secret keys, and the
-   port `6543` pooler URL with the matching CA. Keep Production credentials
-   out of the Preview environment. Configure and verify an approved,
+   port `6543` pooler URL in `PREVIEW_DATABASE_URL` with the matching CA.
+   Leave `DATABASE_URL` unset in Preview. Keep Production credentials out
+   of the Preview environment. Configure and verify an approved,
    reachable HTTPS geocoder. The approved public Nominatim Preview pilot requires
    `PUBLIC_NOMINATIM_PREVIEW_PILOT=1`, the existing consent/cache/rate controls,
    and no Production use of public Nominatim at the same time. Disable or remove

@@ -73,12 +73,13 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
     throw new Error("Use a Supabase publishable key for NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.");
   }
-  const database = readUrl(env, "DATABASE_URL");
+  const databaseKey = stage === "preview" ? "PREVIEW_DATABASE_URL" : "DATABASE_URL";
+  const database = readUrl(env, databaseKey);
   if (
     !["postgres:", "postgresql:"].includes(database.protocol) ||
     !database.username || !database.password || database.pathname !== "/postgres"
   ) {
-    throw new Error("DATABASE_URL must point to PostgreSQL with credentials.");
+    throw new Error(`${databaseKey} must point to PostgreSQL with credentials.`);
   }
 
   const supabase = { url: api.origin, publishableKey };
@@ -107,7 +108,7 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
     database.port !== "6543" ||
     !decodeURIComponent(database.username).endsWith(`.${ref}`)
   ) {
-    throw new Error("DATABASE_URL must use this deployment project's transaction pooler.");
+    throw new Error(`${databaseKey} must use this deployment project's transaction pooler.`);
   }
 
   return {
