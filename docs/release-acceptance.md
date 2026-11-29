@@ -50,15 +50,20 @@ owner, finder, and unrelated viewer. Do not use real pet or contact data.
    Open the lost report from its pin. The first Spotting should rank
    higher. The direct report URL should work and omit contact details
    while signed out. The Spotting should have no contact section.
-4. Sign in as the finder from the report, send a message, then sign in
-   as the owner and reply. Edit only the report description to match the
+4. In separate browser sessions, open the same thread as the finder and
+   the owner. Type a draft as the owner and send a message as the finder.
+   The owner should see it on the next five-second check, without reloading
+   or losing the draft. Send another message while the owner's tab is hidden
+   and check that it appears when they return to the tab. Reply as the owner.
+   Edit only the report description to match the
    second Spotting. Saving should put it first without changing the
-   report ID or the two messages in the same thread.
+   report ID or the messages in the same thread.
 5. Mark the report found and choose **Share on Explore**. Mark a second
    report found and choose **Not now**. Neither should remain on the
    active map. Only the shared report and photo should be public under
-   **Reunited pets**. Open the existing thread as both participants and
-   verify the same history without a composer. A visitor opening the
+   **Reunited pets**. With the finder still in the thread, verify that it
+   becomes read-only without a reload. Both participants should still see
+   the same history without a composer. A visitor opening the
    thread directly should be sent to sign-in. The unrelated signed-in
    user should get `404` for the thread and the report edit URL.
 

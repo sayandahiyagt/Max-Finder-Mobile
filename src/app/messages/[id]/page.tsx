@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { findConversation, requireMessagesUser } from "../../../lib/conversations";
 import { readRecordId } from "../../../lib/form-data";
 import { MessageComposer } from "../message-composer";
+import { ThreadRefresh } from "../thread-refresh";
 
 export const metadata = { title: "Private thread" };
 
@@ -21,6 +22,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
 
   return (
     <section className="form-page report-page">
+      <ThreadRefresh key={id} />
       <h1 className="thread-title">{thread?.petName ?? "Private thread"}</h1>
       {thread ? (
         <>

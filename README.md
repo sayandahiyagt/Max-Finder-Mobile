@@ -168,8 +168,9 @@ Sign in and open someone else’s active lost report. If the owner uses
 in-app contact, **Message owner** creates a thread or reopens the one you
 already share for that report. The owner and finder can each find it under
 **Messages**, labeled with the pet name and the other person’s display name.
-Both participants can send and reply with text and see the same history
-when they reopen the thread. When the owner marks the report found, removes
+Both participants can send and reply with text. An open, visible thread
+checks for updates every five seconds and refreshes when you return to the
+tab, without clearing a draft. When the owner marks the report found, removes
 it, or switches to email, the thread stays in Messages, but no new messages
 can be sent.
 
