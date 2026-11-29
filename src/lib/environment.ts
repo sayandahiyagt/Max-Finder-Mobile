@@ -105,7 +105,7 @@ export function readEnvironment(env: NodeJS.ProcessEnv = process.env) {
   if (
     !database.hostname.endsWith(".pooler.supabase.com") ||
     database.port !== "6543" ||
-    !database.username.endsWith(`.${ref}`)
+    !decodeURIComponent(database.username).endsWith(`.${ref}`)
   ) {
     throw new Error("DATABASE_URL must use this deployment project's transaction pooler.");
   }

@@ -46,6 +46,21 @@ for (const stage of ["preview", "production"]) {
 
 const preview = hosted("preview");
 const production = hosted("production");
+
+test("accepts a percent-encoded pooler username for the same project", () => {
+  const url = new URL(production.DATABASE_URL);
+  url.username = `postgres%2E${refs.production}`;
+  const config = readEnvironment({ ...production, DATABASE_URL: url.href });
+  assert.equal(config.pool.connectionString, url.href);
+  assert.equal(config.pool.ssl.rejectUnauthorized, true);
+});
+
+test("rejects a percent-encoded pooler username from a different project", () => {
+  const url = new URL(production.DATABASE_URL);
+  url.username = `postgres%2E${refs.preview}`;
+  assert.throws(() => readEnvironment({ ...production, DATABASE_URL: url.href }), /transaction pooler/);
+});
+
 const rejected = [
   ["local API from the reference stack", local, { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321" }, /loopback/],
   ["local database from the reference stack", local, { DATABASE_URL: local.DATABASE_URL.replace(":55322", ":54322") }, /loopback/],
