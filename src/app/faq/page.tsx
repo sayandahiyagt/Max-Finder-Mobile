@@ -1,6 +1,4 @@
-import { BookOpen, HeartHandshake, Phone } from "lucide-react";
-
-import { AppShell } from "@/components/app-shell";
+export const metadata = { title: "FAQ" };
 
 const questions = [
   [
@@ -13,7 +11,7 @@ const questions = [
   ],
   [
     "How do I contact a pet owner?",
-    "Open an active lost-pet report and choose Message Owner. Messages stay private between the report owner and the person who contacted them.",
+    "Sign in and open an active lost-pet report to see the owner's chosen contact method. If they accept in-app messages, choose Message owner. Messages stay private between you and the owner.",
   ],
   [
     "What should I do if I find a stray animal?",
@@ -23,7 +21,7 @@ const questions = [
     "How can I improve the chances of finding my pet?",
     "Use a recent photo, check your contact details, search at different times of day, and ask neighbors to watch for movement.",
   ],
-] as const;
+];
 
 const atlantaShelters = [
   [
@@ -44,86 +42,58 @@ const atlantaShelters = [
     "1551 Perry Boulevard NW, Atlanta, GA 30318",
     "https://atlantahumane.org/contact-us/",
   ],
-] as const;
+];
 
 export default function FAQPage() {
   return (
-    <AppShell active="FAQ">
-      <main className="app-main">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">Help center</p>
-            <h1>Helpful answers</h1>
-            <p>
-              Practical guidance for reporting, spotting, and safely reuniting
-              pets.
-            </p>
-          </div>
-        </div>
-        <div className="faq-list">
-          {questions.map(([question, answer]) => (
-            <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-        <div className="card-grid" style={{ marginTop: 28 }}>
-          <div className="content-card">
-            <HeartHandshake color="#198d68" />
-            <h2 style={{ marginTop: 12 }}>Report with care</h2>
-            <p style={{ marginTop: 8 }}>
-              Avoid publishing private residential details. Use an approximate
-              location and report only what is safe to share.
-            </p>
-          </div>
-          <div className="content-card">
-            <BookOpen color="#198d68" />
-            <h2 style={{ marginTop: 12 }}>Community resources</h2>
-            <p style={{ marginTop: 8 }}>
-              MaxFinder is a community tool. Verify information before acting
-              and use trusted local services for urgent animal care.
-            </p>
-          </div>
-          <div className="content-card">
-            <Phone color="#198d68" />
-            <h2 style={{ marginTop: 12 }}>Need urgent help?</h2>
-            <p style={{ marginTop: 8 }}>
-              Contact your local animal control, shelter, rescue, or veterinary
-              hospital directly for time-sensitive situations.
-            </p>
-          </div>
-        </div>
-        <section className="content-card" style={{ marginTop: 28 }}>
-          <p className="eyebrow">Atlanta-area resources</p>
-          <h2 style={{ marginTop: 8 }}>Local shelter contacts</h2>
-          <p style={{ marginTop: 8 }}>
-            Call ahead to confirm hours and intake policies. For stray animals,
-            contact the county shelter serving the animal&apos;s location.
-          </p>
-          <div className="table-list" style={{ marginTop: 16 }}>
-            {atlantaShelters.map(([name, phone, address, website]) => (
-              <div className="list-row" key={name}>
-                <div>
-                  <h3>{name}</h3>
-                  <p>{address}</p>
-                  <p>
-                    <a href={`tel:${phone.replaceAll("-", "")}`}>{phone}</a>
-                  </p>
-                </div>
-                <a
-                  className="website-button"
-                  href={website}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Visit website <span aria-hidden="true">↗</span>
-                </a>
+    <>
+      <header className="page-heading">
+        <p className="eyebrow">Help center</p>
+        <h1>Helpful answers</h1>
+        <p>
+          Practical guidance for reporting, spotting, and safely reuniting pets.
+          Reporting, spotting, and owner contact are not available here yet.
+        </p>
+      </header>
+      <section className="faq-list" aria-label="Frequently asked questions">
+        {questions.map(([question, answer]) => (
+          <details key={question}>
+            <summary>{question}</summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </section>
+      <section className="faq-guidance" aria-label="Community guidance">
+        <article className="faq-panel">
+          <h2>Report with care</h2>
+          <p>Avoid publishing private residential details. Use an approximate location and report only what is safe to share.</p>
+        </article>
+        <article className="faq-panel">
+          <h2>Community resources</h2>
+          <p>MaxFinder is a community tool. Verify information before acting and use trusted local services for urgent animal care.</p>
+        </article>
+        <article className="faq-panel">
+          <h2>Need urgent help?</h2>
+          <p>Contact your local animal control, shelter, rescue, or veterinary hospital directly for time-sensitive situations.</p>
+        </article>
+      </section>
+      <section className="faq-panel shelter-contacts" aria-labelledby="shelter-heading">
+        <p className="eyebrow">Atlanta-area resources</p>
+        <h2 id="shelter-heading">Local shelter contacts</h2>
+        <p>Call ahead to confirm hours and intake policies. For stray animals, contact the county shelter serving the animal&apos;s location.</p>
+        <ul>
+          {atlantaShelters.map(([name, phone, address, website]) => (
+            <li key={name}>
+              <div>
+                <h3>{name}</h3>
+                <p>{address}</p>
+                <a href={`tel:${phone.replaceAll("-", "")}`}>{phone}</a>
               </div>
-            ))}
-          </div>
-        </section>
-      </main>
-    </AppShell>
+              <a href={website} aria-label={`Visit ${name} website`}>Visit website</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

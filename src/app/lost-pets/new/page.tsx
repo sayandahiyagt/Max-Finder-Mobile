@@ -1,31 +1,15 @@
-import Link from "next/link";
+import { randomUUID } from "node:crypto";
+import { requireReportUser } from "../../../lib/lost-reports";
+import { LostReportForm } from "../lost-report-form";
 
-import { AppShell } from "@/components/app-shell";
-import { LostPetReportForm } from "@/components/lost-pet-report-form";
-import { getPetProfiles } from "@/features/pets/application";
-import { requireUser } from "@/lib/auth";
+export const metadata = { title: "Report lost pet" };
 
-export default async function NewLostPetPage() {
-  const { actor } = await requireUser();
-  const pets = await getPetProfiles(actor.userId);
-
+export default async function NewLostReportPage() {
+  await requireReportUser(false);
   return (
-    <AppShell active="Lost pets">
-      <main className="app-main">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">New report</p>
-            <h1>Report a lost pet</h1>
-            <p>Give your community the details they need to help.</p>
-          </div>
-        </div>
-        <LostPetReportForm pets={pets} />
-        {!pets.length ? (
-          <p className="muted">
-            No Pet Profiles found. <Link href="/pets/new">Create one now.</Link>
-          </p>
-        ) : null}
-      </main>
-    </AppShell>
+    <section className="form-page report-page">
+      <h1>Report lost pet</h1>
+      <LostReportForm kind="create" reportId={randomUUID()} />
+    </section>
   );
 }

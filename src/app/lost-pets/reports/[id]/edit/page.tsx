@@ -1,53 +1,28 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PhotoFrame } from "../../../../../components/photo-frame";
+import { SpottingMatches } from "../../../../../components/spotting-matches";
+import { getOwnedLostReport } from "../../../../../lib/lost-reports";
+import { LostReportForm } from "../../../lost-report-form";
+import { LostReportStatus } from "../../../lost-report-status";
 
-import { AppShell } from "@/components/app-shell";
-import { LostPetReportRemovalForm } from "@/components/lost-pet-report-removal-form";
-import { LostPetReportUpdateForm } from "@/components/lost-pet-report-update-form";
-import { getOwnedReport } from "@/features/lost-pets/application";
-import { requireUser } from "@/lib/auth";
+export const metadata = { title: "Lost pet report" };
 
-export default async function EditLostPetPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditLostReportPage({ params }: PageProps<"/lost-pets/reports/[id]/edit">) {
   const { id } = await params;
-  const { actor } = await requireUser();
-  const report = await getOwnedReport(id, actor.userId);
+  const report = await getOwnedLostReport(id);
   if (!report) notFound();
-  if (
-    report.status !== "LOST" &&
-    report.status !== "FOUND" &&
-    report.status !== "REMOVED"
-  ) {
-    notFound();
-  }
 
   return (
-    <AppShell active="Lost pets">
-      <main className="app-main">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">Manage report</p>
-            <h1>Update {report.petName ?? "report"}</h1>
-            <p>Keep the community informed as the search changes.</p>
-          </div>
-        </div>
-        {report.status === "REMOVED" ? (
-          <p className="content-card">
-            This report was removed from active search.
-          </p>
-        ) : (
-          <>
-            <LostPetReportUpdateForm
-              id={id}
-              status={report.status}
-              description={report.description ?? ""}
-            />
-            <LostPetReportRemovalForm id={id} />
-          </>
-        )}
-      </main>
-    </AppShell>
+    <section className="form-page report-page">
+      <h1>{report.status === "FOUND" ? report.petName : "Edit lost pet report"}</h1>
+      {report.status === "LOST" ? <LostReportForm key={report.id} kind="edit" report={report} /> : (
+        report.photo && <div className="report-card"><PhotoFrame {...report.photo} eager /></div>
+      )}
+      <LostReportStatus key={`status-${report.id}`} id={report.id} found={report.status === "FOUND"}
+        reunionShared={report.status === "FOUND" && report.reunionShared} />
+      {report.status === "LOST" && <SpottingMatches report={{ ...report, lastSeenAt: new Date(report.lastSeenAt) }} />}
+      {report.status === "FOUND" && <p><Link href="/account">Back to Account</Link></p>}
+    </section>
   );
 }

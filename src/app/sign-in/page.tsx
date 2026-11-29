@@ -1,50 +1,27 @@
 import Link from "next/link";
+import { readRecordId } from "../../lib/form-data";
+import { PasswordForm } from "../auth/password-form";
 
-import { signIn } from "@/app/auth/actions";
-import accountForm from "@/components/account-form.module.css";
+export const metadata = { title: "Sign in" };
 
-import styles from "../auth.module.css";
-
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const { error } = await searchParams;
+export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  const { notice, report, map } = await searchParams;
   return (
-    <main className={styles.page}>
-      <section className={styles.card}>
-        <Link className={styles.brand} href="/">
-          🐾 MaxFinder
-        </Link>
-        <p className={styles.eyebrow}>Welcome back</p>
-        <h1>Sign in to MaxFinder</h1>
-        <p className={styles.copy}>Keep an eye on nearby reports and messages.</p>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <form action={signIn} className={accountForm.form}>
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="email" />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              autoComplete="current-password"
-            />
-          </label>
-          <button type="submit">Sign in</button>
-        </form>
-        <p className={styles.switch}>
-          New to MaxFinder? <Link href="/sign-up">Create an account</Link>
-        </p>
-      </section>
-    </main>
+    <section className="form-page">
+      <h1>Sign in to MaxFinder</h1>
+      {notice === "check-email" && (
+        <p role="status">Check your email for a confirmation link if you’re new to MaxFinder. Open it in this browser.</p>
+      )}
+      {notice === "confirmation-failed" && (
+        <p className="form-error" role="alert">Could not confirm your email. Open the latest link in the browser where you signed up.</p>
+      )}
+      {notice === "sign-out-failed" && (
+        <p className="form-error" role="alert">Could not sign out. Try again.</p>
+      )}
+      {notice === "report" && <p role="status">Sign in to create or edit a lost pet report.</p>}
+      {notice === "messages" && <p role="status">Sign in to open Messages.</p>}
+      <PasswordForm mode="sign-in" report={readRecordId(report)} map={readRecordId(map)} />
+      <p>New to MaxFinder? <Link href="/sign-up">Create an account</Link></p>
+    </section>
   );
 }

@@ -1,91 +1,85 @@
 import { spawnSync } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { assertLocalDockerContext } from "./helpers/local-docker-context.mjs";
+import { parseEnv } from "node:util";
+import { readEnvironment } from "../src/lib/environment.ts";
 
-assertLocalDockerContext();
-
-const args = process.argv.slice(2);
-if (!args.length) {
-  process.stderr.write(
-    "Usage: node scripts/local-supabase.mjs <supabase command>\n",
-  );
-  process.exit(2);
+const [command] = process.argv.slice(2);
+const context = "colima-maxfinder-local";
+const network = "max-finder-version-a-loopback";
+const bindOption = "com.docker.network.bridge.host_binding_ipv4";
+const cwd = fileURLToPath(new URL("../", import.meta.url));
+if (process.argv.length !== 3 || !["start", "stop"].includes(command)) {
+  throw new Error("Use npm run db:start or npm run db:stop.");
+}
+if (process.env.VERCEL || process.env.VERCEL_ENV || process.env.DOCKER_HOST) {
+  throw new Error("Local Supabase requires a local shell without DOCKER_HOST.");
 }
 
-const allowedCommands = [
-  ["start"],
-  ["stop"],
-  ["status"],
-  ["db", "reset", "--local", "--yes"],
-  [
-    "db",
-    "reset",
-    "--local",
-    "--yes",
-    "--no-seed",
-    "--version",
-    "202610150002",
-  ],
-  ["migration", "up", "--local"],
-  ["migration", "list", "--local"],
-];
-if (!allowedCommands.some((allowed) =>
-  allowed.length === args.length && allowed.every((value, index) => value === args[index]),
-)) {
-  process.stderr.write(
-    "Refusing Supabase CLI command. Only local stack commands, an explicit local database reset, and local migration listing are allowed.\n",
-  );
-  process.exit(2);
+const env = { ...process.env, DOCKER_CONTEXT: context };
+function docker(...args) {
+  return spawnSync("docker", args, { env, encoding: "utf8" });
 }
 
-if (args[0] === "status") {
-  const status = spawnSync("supabase", ["status", "-o", "env"], {
+if (docker("info").status !== 0) {
+  throw new Error(`Start Colima with the Docker context ${context} first.`);
+}
+
+function supabase(...args) {
+  const result = spawnSync("supabase", [...args, "--network-id", network], {
+    cwd,
+    env,
     encoding: "utf8",
   });
-  if (status.status !== 0) {
-    process.stderr.write("Could not read local Supabase status.\n");
-    process.exit(status.status ?? 1);
+  // Supabase start/status prints connection strings and secrets. Keep output local.
+  if (result.status !== 0) {
+    throw new Error(`Local Supabase ${args[0]} failed in ${context}.`);
   }
-  const values = Object.fromEntries(
-    [...status.stdout.matchAll(/^([A-Z_]+)="([^"]*)"\s*$/gm)].map(
-      ([, key, value]) => [key, value],
-    ),
-  );
-  const apiUrl = values.API_URL;
-  const databaseUrl = values.DB_URL;
-  if (
-    !apiUrl ||
-    !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(apiUrl) ||
-    !databaseUrl ||
-    !/^postgres(?:ql)?:\/\/[^@/]+@(?:localhost|127\.0\.0\.1):\d+\//.test(
-      databaseUrl,
-    )
-  ) {
-    process.stderr.write("Supabase status did not confirm loopback services.\n");
-    process.exit(2);
-  }
-  const databasePort = new URL(databaseUrl).port;
-  process.stdout.write(
-    `Local Supabase API: ${apiUrl}\nLocal PostgreSQL port: ${databasePort}\n`,
-  );
-  process.exit(0);
+  return result.stdout;
 }
 
-const command = spawnSync("supabase", args, { stdio: "inherit" });
-if (command.error) {
-  process.stderr.write(`${command.error.message}\n`);
-  process.exit(1);
-}
-if (command.status === 0 && args.join(" ") === "db reset --local --yes") {
-  const seed = spawnSync(
-    process.execPath,
-    [fileURLToPath(new URL("./seed-local-media.mjs", import.meta.url))],
-    { stdio: "inherit" },
+if (command === "start") {
+  const existing = docker(
+    "network", "inspect", "--format", `{{ index .Options "${bindOption}" }}`, network,
   );
-  if (seed.error) {
-    process.stderr.write("Could not start local synthetic media seeding.\n");
-    process.exit(1);
+  if (existing.status === 0) {
+    if (existing.stdout.trim() !== "127.0.0.1") {
+      throw new Error(`Docker network ${network} does not bind published ports to loopback.`);
+    }
+  } else if (docker("network", "create", "--driver", "bridge", "--opt", `${bindOption}=127.0.0.1`, network).status !== 0) {
+    throw new Error(`Could not create the isolated loopback network ${network}.`);
   }
-  process.exit(seed.status ?? 1);
 }
-process.exit(command.status ?? 1);
+
+supabase(command);
+if (command === "stop") {
+  console.log("Version A local Supabase stopped.");
+} else {
+  const status = parseEnv(supabase("status", "-o", "env"));
+  if (!status.SECRET_KEY?.startsWith("sb_secret_")) throw new Error("Local Supabase did not provide a server secret key.");
+  const settings = {
+    NEXT_PUBLIC_SUPABASE_URL: status.API_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: status.PUBLISHABLE_KEY,
+    DATABASE_URL: status.DB_URL,
+  };
+  readEnvironment(settings);
+  supabase("migration", "up", "--local");
+
+  const path = fileURLToPath(new URL("../.env.local", import.meta.url));
+  if (existsSync(path)) {
+    const existing = parseEnv(readFileSync(path, "utf8"));
+    if (!Object.entries(settings).every(([key, value]) => existing[key] === value) ||
+      (existing.SUPABASE_SECRET_KEY !== undefined && existing.SUPABASE_SECRET_KEY !== status.SECRET_KEY)) {
+      throw new Error("Existing .env.local does not match Version A's local stack; it was not changed.");
+    }
+    if (statSync(path).mode & 0o077) throw new Error("Restrict .env.local file permissions before using local credentials.");
+    if (existing.SUPABASE_SECRET_KEY === undefined) {
+      appendFileSync(path, `\nSUPABASE_SECRET_KEY=${JSON.stringify(status.SECRET_KEY)}\n`);
+    }
+  } else {
+    const lines = Object.entries({ ...settings, SUPABASE_SECRET_KEY: status.SECRET_KEY })
+      .map(([key, value]) => `${key}=${JSON.stringify(value)}`);
+    writeFileSync(path, `${lines.join("\n")}\n`, { flag: "wx", mode: 0o600 });
+  }
+  console.log("Version A Supabase is ready. Local settings are in .env.local.");
+}

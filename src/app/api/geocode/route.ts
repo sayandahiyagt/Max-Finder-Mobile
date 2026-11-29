@@ -1,50 +1,34 @@
-import { parseCoordinates } from "@/lib/coordinates";
-import { NextRequest, NextResponse } from "next/server";
+import { AddressLookupBusy, findPlaces, geocodingOrigin } from "../../../lib/geocoding";
+import { parseCoordinates } from "../../../lib/location";
 
-import { reverseGeocode, searchLocations } from "@/lib/geocoding";
+const headers = { "Cache-Control": "no-store" };
 
-export async function GET(request: NextRequest) {
-  const query = request.nextUrl.searchParams.get("q")?.trim();
-  const latitude = request.nextUrl.searchParams.get("lat");
-  const longitude = request.nextUrl.searchParams.get("lon");
+export async function POST(request: Request) {
+  if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+    return Response.json({ error: "Send JSON." }, { status: 415, headers });
+  }
+  const body: unknown = await request.json().catch(() => null);
+  if (!body || typeof body !== "object" || !("publicLocation" in body) || body.publicLocation !== true) {
+    return Response.json({ error: "Confirm this is a public place before looking it up." }, { status: 400, headers });
+  }
+  const input = "query" in body && typeof body.query === "string"
+    ? body.query.trim()
+    : "latitude" in body && "longitude" in body ? parseCoordinates(body.latitude, body.longitude) : null;
+  if (!input || (typeof input === "string" && (input.length < 2 || input.length > 255))) {
+    return Response.json({ error: "Enter a public place or valid coordinates." }, { status: 400, headers });
+  }
 
-  if (
-    request.nextUrl.searchParams.has("lat") ||
-    request.nextUrl.searchParams.has("lon")
-  ) {
-    const coordinates = parseCoordinates(latitude, longitude);
-    if (!coordinates) {
-      return NextResponse.json(
-        { error: "Enter valid latitude and longitude." },
-        { status: 400 },
-      );
+  const origin = geocodingOrigin();
+  if (!origin) {
+    return Response.json({ error: "Address lookup is not configured." }, { status: 503, headers });
+  }
+
+  try {
+    return Response.json({ places: await findPlaces(origin, input, request.signal) }, { headers });
+  } catch (error) {
+    if (error instanceof AddressLookupBusy) {
+      return Response.json({ error: "Address lookup is busy. Try again shortly." }, { status: 429, headers });
     }
-    const label = await reverseGeocode(
-      coordinates.latitude,
-      coordinates.longitude,
-    );
-    return label
-      ? NextResponse.json({ label })
-      : NextResponse.json(
-          { error: "Could not determine this address." },
-          { status: 502 },
-        );
+    return Response.json({ error: "Address lookup is temporarily unavailable." }, { status: 502, headers });
   }
-
-  if (!query || query.length < 2 || query.length > 120) {
-    return NextResponse.json(
-      { error: "Enter a location between 2 and 120 characters." },
-      { status: 400 },
-    );
-  }
-
-  const results = await searchLocations(query);
-  if (results === null) {
-    return NextResponse.json(
-      { error: "Location search is temporarily unavailable." },
-      { status: 502 },
-    );
-  }
-
-  return NextResponse.json(results);
 }

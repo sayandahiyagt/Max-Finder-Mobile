@@ -1,169 +1,75 @@
 import Link from "next/link";
-import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { PhotoFrame } from "../../../../components/photo-frame";
+import { ReportLocationMap } from "../../../../components/report-location-map";
+import { SpottingMatches } from "../../../../components/spotting-matches";
+import { getVerifiedUser } from "../../../../lib/auth";
+import { getDatabase } from "../../../../lib/db";
+import { readRecordId } from "../../../../lib/form-data";
+import { mapHref } from "../../../../lib/map-navigation";
+import { readStoredPhotoFraming } from "../../../../lib/photo-framing";
+import { MessageOwnerForm } from "../../../messages/message-owner-form";
 
-import { createConversation } from "@/app/messages/actions";
-import { AppShell } from "@/components/app-shell";
-import { LocalizedDateTime } from "@/components/localized-date-time";
-import {
-  RelatedSpottings,
-  type RelatedSpottingView,
-} from "@/components/related-spottings";
-import { ReportLocationMap } from "@/components/report-location-map";
-import { getReportForViewer } from "@/features/lost-pets/application";
-import { findRelatedSpottings } from "@/features/search/application";
-import { parseCoordinates } from "@/lib/coordinates";
-import { formatStoredLocationLabel } from "@/lib/location-contract";
-import {
-  getPetImageUrl,
-  getPublicImageUrl,
-} from "@/lib/supabase/storage";
-import { getOptionalUser } from "@/lib/auth";
+export const metadata = { title: "Lost pet report" };
 
-export default async function LostPetDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const user = await getOptionalUser();
-  const isAuthenticated = user !== null;
-  const actor = user?.actor ?? null;
-  const report = await getReportForViewer(id, actor?.userId);
+export default async function LostPetReportPage({ params, searchParams }: PageProps<"/lost-pets/reports/[id]">) {
+  const [route, { map }] = await Promise.all([params, searchParams]);
+  const id = readRecordId(route.id);
+  if (!id) notFound();
+  const viewer = (await getVerifiedUser(false))?.user.id;
+  const report = await getDatabase().lostPetReport.findUnique({
+    where: { id, ...(viewer
+      ? { OR: [{ status: "LOST" }, { status: "FOUND", ownerId: viewer }] }
+      : { status: "LOST" }) },
+    select: {
+      ownerId: true,
+      petName: true, species: true, breed: true, lastSeenAt: true, locationLabel: true,
+      weightRange: true, description: true, latitude: true, longitude: true,
+      photoPath: true, photoPositionX: true, photoPositionY: true, photoZoom: true,
+      contactMethod: Boolean(viewer), contactEmail: Boolean(viewer), contactInstructions: Boolean(viewer),
+    },
+  });
   if (!report) notFound();
-
-  const coordinates = parseCoordinates(report.latitude, report.longitude);
-  const locationLabel = formatStoredLocationLabel(report.locationLabel);
-  const imageUrl = await getPetImageUrl(report.imagePath);
-
-  let relatedSpottings: RelatedSpottingView[] = [];
-  if (report.status === "LOST" && coordinates) {
-    const matches = await findRelatedSpottings(
-      {
-        species: report.species,
-        breed: report.breed,
-        weightRange: report.weightRange,
-        description: report.description,
-        ...coordinates,
-        lastSeenAt: report.lastSeenAt.toISOString(),
-      },
-    );
-    relatedSpottings = matches.map((match) => ({
-      ...match,
-      imageUrl: getPublicImageUrl(
-        "spotting-images",
-        match.spotting.imagePath,
-      ),
-    }));
-  }
+  if (report.ownerId === viewer) redirect(`/lost-pets/reports/${id}/edit`);
+  const signIn = new URLSearchParams({ report: id });
+  const returnKey = readRecordId(map);
+  if (returnKey) signIn.set("map", returnKey);
 
   return (
-    <AppShell active="Lost pets">
-      <main className="app-main">
-        <div className="detail-layout">
-          <article className="detail-card">
-            <span
-              className={`status-pill ${report.status === "FOUND" ? "found" : "lost"}`}
-            >
-              {report.status}
-            </span>
-            <h1>{report.petName}</h1>
-            <p className="muted">
-              {report.species} · {report.breed}
-            </p>
-            <h2>About {report.petName}</h2>
-            <p>{report.description}</p>
-            <div className="detail-image">
-              {imageUrl ? (
-                <Image
-                  src={imageUrl}
-                  width={1280}
-                  height={640}
-                  unoptimized
-                  alt={`${report.petName} profile`}
-                />
-              ) : (
-                "Pet image"
-              )}
-            </div>
-            {coordinates && (
-              <ReportLocationMap
-                latitude={coordinates.latitude}
-                longitude={coordinates.longitude}
-                label={locationLabel}
-              />
+    <article className="form-page report-page public-detail">
+      <header>
+        <p className="eyebrow">Lost pet report</p>
+        <h1>{report.petName}</h1>
+      </header>
+      <PhotoFrame src={report.photoPath ? `/api/map/reports/${id}/photo` : null}
+        framing={readStoredPhotoFraming(report)} alt={`Photo of ${report.petName}`} eager />
+      <ReportLocationMap point={{ latitude: report.latitude, longitude: report.longitude }} type="lost" />
+      <dl className="observation-details">
+        <dt>Species</dt><dd>{report.species}</dd>
+        {report.breed && <><dt>Breed</dt><dd>{report.breed}</dd></>}
+        <dt>Estimated weight range</dt><dd>{report.weightRange}</dd>
+        <dt>Physical characteristics</dt><dd>{report.description}</dd>
+        <dt>Last seen</dt>
+        <dd><time dateTime={report.lastSeenAt.toISOString()}>{report.lastSeenAt.toLocaleString("en-US", {
+          dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+        })} UTC</time></dd>
+        <dt>Last known location</dt><dd>{report.locationLabel || "See pin on the map"}</dd>
+      </dl>
+      <section className="report-contact" aria-labelledby="report-contact-title">
+        <h2 id="report-contact-title">Contact owner</h2>
+        {!viewer ? <p><Link href={`/sign-in?${signIn}`}>Sign in to see how to contact the owner.</Link></p> : (
+          <>
+            {report.contactMethod === "email" && report.contactEmail && (
+              <p><a href={`mailto:${encodeURIComponent(report.contactEmail).replace("%40", "@")}`}>Email owner</a>
+                {" · "}{report.contactEmail}</p>
             )}
-            <div className="detail-meta">
-              <div>
-                <strong>Last seen</strong>
-                <LocalizedDateTime value={report.lastSeenAt} />
-              </div>
-              <div>
-                <strong>Weight</strong>
-                <span>{report.weightRange}</span>
-              </div>
-              <div>
-                <strong>Report created</strong>
-                <LocalizedDateTime value={report.createdAt} dateOnly />
-              </div>
-            </div>
-          </article>
-          <aside className="detail-card detail-actions">
-            {report.status === "LOST" &&
-              isAuthenticated &&
-              actor?.userId !== report.ownerId &&
-              report.contactMethod === "in_app" && (
-                <form action={createConversation}>
-                  <input type="hidden" name="reportId" value={report.id} />
-                  <button className="primary-button" type="submit">
-                    Message owner
-                  </button>
-                </form>
-              )}
-            {report.status === "LOST" &&
-              isAuthenticated &&
-              actor?.userId !== report.ownerId &&
-              report.contactMethod === "email" &&
-              report.contactValue && (
-                <a
-                  className="primary-button"
-                  href={`mailto:${report.contactValue}`}
-                >
-                  Email owner
-                </a>
-              )}
-            {report.status === "LOST" &&
-              isAuthenticated &&
-              actor?.userId !== report.ownerId &&
-              report.contactMethod === "phone" &&
-              report.contactValue && (
-                <a
-                  className="primary-button"
-                  href={`tel:${report.contactValue}`}
-                >
-                  Call owner
-                </a>
-              )}
-            {report.contactInstructions && (
-              <p className="muted">{report.contactInstructions}</p>
-            )}
-            {actor?.userId === report.ownerId && (
-              <Link
-                className="secondary-button"
-                href={`/lost-pets/reports/${report.id}/edit`}
-              >
-                Edit report
-              </Link>
-            )}
-            <Link className="secondary-button" href="/">
-              Back to map
-            </Link>
-          </aside>
-          {report.status === "LOST" && (
-            <RelatedSpottings matches={relatedSpottings} />
-          )}
-        </div>
-      </main>
-    </AppShell>
+            {report.contactMethod === "in_app" && <MessageOwnerForm reportId={id} />}
+            {report.contactInstructions && <p>{report.contactInstructions}</p>}
+          </>
+        )}
+      </section>
+      <div><Link className="action-link" href={mapHref(map)}>Back to map</Link></div>
+      <SpottingMatches report={report} map={returnKey ?? undefined} />
+    </article>
   );
 }
