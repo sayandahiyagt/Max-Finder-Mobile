@@ -1,190 +1,109 @@
 "use client";
 
-import L from "leaflet";
-import {
-  MapContainer,
-  Marker,
-  TileLayer,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
-import { useEffect, useRef, useState } from "react";
-import "leaflet/dist/leaflet.css";
-import { getCurrentDeviceLocation } from "@/lib/geolocation";
-import { parseReverseGeocodeLabel } from "@/lib/location-contract";
-import { parseCoordinates } from "@/lib/coordinates";
-
+import { divIcon, type Map as LeafletMap, type Marker as LeafletMarker } from "leaflet";
+import { useEffect, useId, useRef, useState } from "react";
+import { Marker, useMap } from "react-leaflet";
+import { newYork, type Coordinates, type Place } from "../lib/location";
+import { deviceLocationErrors, getDeviceCoordinates } from "../lib/location-client";
 import styles from "./location-picker.module.css";
+import { MapSurface, PickOnMapClick, wrappedCoordinates } from "./map-surface";
+import { PublicPlaceNotice, PublicPlaceSearch, usePlaceLookup } from "./public-place-search";
 
-const fallbackPosition: [number, number] = [40.7128, -74.006];
-const locationIcon = L.divIcon({
-  className: styles.marker,
-  html: "<span></span>",
-  iconSize: [24, 24],
-  iconAnchor: [12, 12],
-});
+const pin = divIcon({ className: styles.pin, iconSize: [24, 24], iconAnchor: [12, 12] });
 
-function MapInteraction({
-  position,
-  onChange,
-}: {
-  position: [number, number] | null;
-  onChange: (position: [number, number]) => void;
-}) {
+function MapPin({ place, onPick }: { place: Place; onPick: (point: Coordinates) => void }) {
   const map = useMap();
-
-  useMapEvents({
-    click(event) {
-      onChange([event.latlng.lat, event.latlng.lng]);
-    },
-  });
-
-  useEffect(() => {
-    if (position) map.setView(position, map.getZoom(), { animate: true });
-  }, [map, position]);
-
-  return null;
+  const marker = useRef<LeafletMarker>(null);
+  return (
+    <Marker
+      ref={marker}
+      position={[place.latitude, place.longitude]}
+      icon={pin}
+      title="Selected location"
+      keyboard={false}
+      draggable
+      eventHandlers={{
+        dragend() {
+          const next = marker.current?.getLatLng();
+          if (next) onPick(wrappedCoordinates(map, next));
+        },
+      }}
+    />
+  );
 }
 
-export function LocationPickerFields({
-  locationName = "locationLabel",
-  latitudeName = "latitude",
-  longitudeName = "longitude",
-  initialLocationLabel,
-  initialLatitude,
-  initialLongitude,
-}: {
-  locationName?: string;
-  latitudeName?: string;
-  longitudeName?: string;
-  initialLocationLabel?: string;
-  initialLatitude?: string;
-  initialLongitude?: string;
+export function LocationPicker({ initialLocation, requirePublicLocation }: {
+  initialLocation?: Place;
+  requirePublicLocation?: boolean;
 }) {
-  const [position, setPosition] = useState<[number, number] | null>(() => {
-    const coordinates = parseCoordinates(initialLatitude, initialLongitude);
-    return coordinates
-      ? [coordinates.latitude, coordinates.longitude]
-      : null;
-  });
-  const [label, setLabel] = useState(
-    initialLocationLabel ?? "Choose a point on the map.",
-  );
-  const [locationError, setLocationError] = useState<string | null>(null);
-  const addressRequest = useRef(0);
-
-  const updateAddress = async (nextPosition: [number, number]) => {
-    const requestId = ++addressRequest.current;
-    setLabel("Finding address…");
-    try {
-      const response = await fetch(
-        `/api/geocode?lat=${nextPosition[0]}&lon=${nextPosition[1]}`,
-      );
-      if (!response.ok) throw new Error("Address lookup failed");
-      const payload: unknown = await response.json();
-      const address = parseReverseGeocodeLabel(payload);
-      if (addressRequest.current === requestId)
-        setLabel(address ?? "Address unavailable");
-    } catch {
-      if (addressRequest.current === requestId) setLabel("Address unavailable");
-    }
-  };
+  const hintId = useId();
+  const map = useRef<LeafletMap>(null);
+  const [start] = useState(initialLocation);
+  const [center, setCenter] = useState<Coordinates>(start ?? newYork);
+  const [selected, setSelected] = useState<Place | null>(start ?? null);
+  const lookup = usePlaceLookup(start?.label);
+  const { revise, isCurrent, setFeedback } = lookup;
 
   useEffect(() => {
-    return () => {
-      addressRequest.current += 1;
-    };
-  }, []);
+    if (start) return;
+    const version = revise();
+    // Getting permission only moves the view. It never chooses a report location.
+    void getDeviceCoordinates({ timeout: 8_000, maximumAge: 60_000 }).then(result => {
+      if (!isCurrent(version)) return;
+      if ("point" in result) setCenter(result.point);
+      else setFeedback({ kind: "status", text: "Device location unavailable. The map starts in New York City." });
+    });
+  }, [isCurrent, revise, setFeedback, start]);
 
-  const updatePosition = (nextPosition: [number, number]) => {
-    setPosition(nextPosition);
-    setLocationError(null);
-    void updateAddress(nextPosition);
-  };
+  function choose(place: Place) {
+    setSelected(place);
+    lookup.replace(place.label, true);
+  }
 
-  const useCurrentLocation = async () => {
-    const requestId = ++addressRequest.current;
-    setLocationError(null);
-    try {
-      const position = await getCurrentDeviceLocation();
-      if (addressRequest.current === requestId) updatePosition(position);
-    } catch {
-      if (addressRequest.current === requestId)
-        setLocationError(
-          "Could not get device location. Select a map point instead.",
-        );
+  function placePin(point: Coordinates) {
+    choose({ ...point, label: "" });
+  }
+
+  async function selectDeviceLocation() {
+    const version = revise();
+    setFeedback({ kind: "status", text: "Getting device location…" });
+    const result = await getDeviceCoordinates();
+    if (!isCurrent(version)) return;
+    if ("error" in result) {
+      setFeedback({ kind: "error", text: deviceLocationErrors[result.error] });
+      return;
     }
-  };
+    setCenter(result.point);
+    placePin(result.point);
+  }
 
   return (
-    <div className={styles.picker}>
-      <div className={styles.heading}>
-        <div>
-          <strong>Where did you see the pet?</strong>
-          <span>Click the map to choose a point, or use device location.</span>
-        </div>
-        <span className={styles.status}>{label}</span>
-      </div>
-      <button
-        className="secondary-button"
-        type="button"
-        onClick={useCurrentLocation}
-      >
-        Use my current location
-      </button>
-      {locationError && (
-        <p className={`${styles.error} form-error`} role="status">
-          {locationError}
-        </p>
-      )}
-      <div className={styles.map}>
-        <MapContainer
-          center={position ?? fallbackPosition}
-          zoom={14}
-          scrollWheelZoom
-          zoomControl
-          className="maxfinder-map dark-map"
-        >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
-          <MapInteraction position={position} onChange={updatePosition} />
-          {position && (
-            <Marker
-              position={position}
-              draggable
-              icon={locationIcon}
-              eventHandlers={{
-                dragend(event) {
-                  if (event.target instanceof L.Marker) {
-                    const next = event.target.getLatLng();
-                    updatePosition([next.lat, next.lng]);
-                  }
-                },
-              }}
-            />
-          )}
-        </MapContainer>
-      </div>
-      <div className={styles.values}>
-        <label>
-          Location address
-          <input name={locationName} value={label} maxLength={255} readOnly />
-        </label>
-        <input
-          name={latitudeName}
-          type="hidden"
-          value={position?.[0] ?? ""}
-          readOnly
-        />
-        <input
-          name={longitudeName}
-          type="hidden"
-          value={position?.[1] ?? ""}
-          readOnly
-        />
-      </div>
-    </div>
+    <fieldset className={styles.location}>
+      <legend>Location</legend>
+      <p id={hintId}>Search for an address, click the map, or drag the pin. Use +/− or pinch to zoom. With the map focused, scroll to zoom or use the arrow keys to pan.</p>
+      <PublicPlaceNotice />
+      <PublicPlaceSearch lookup={lookup} required={requirePublicLocation}
+        idleText={selected ? "Pin placed." : "No location selected."} onEdit={() => setSelected(null)}
+        onChoose={place => {
+          choose(place);
+          setCenter(place);
+        }} />
+      <button type="button" onClick={() => void selectDeviceLocation()}>Use current location</button>
+      <MapSurface ref={map} center={center} label="Location map" descriptionId={hintId}>
+        <PickOnMapClick onPick={placePin} />
+        {selected && <MapPin place={selected} onPick={placePin} />}
+      </MapSurface>
+      <button type="button" onClick={() => {
+        const view = map.current;
+        if (view) placePin(wrappedCoordinates(view, view.getCenter()));
+      }}>Place pin at map center</button>
+      {selected && <button type="button" disabled={!lookup.confirmed} onClick={() =>
+        lookup.reverse(selected, label => setSelected({ ...selected, label }))
+      }>Look up pin address</button>}
+      <p className={styles.privacy}>Map tiles load from OpenStreetMap.</p>
+      <input type="hidden" name="locationLabel" value={selected?.label ?? ""} />
+      <input type="hidden" name="latitude" value={selected?.latitude ?? ""} />
+      <input type="hidden" name="longitude" value={selected?.longitude ?? ""} />
+    </fieldset>
   );
 }

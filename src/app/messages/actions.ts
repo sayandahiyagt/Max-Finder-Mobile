@@ -2,37 +2,39 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { addMessage, requireMessagesUser, startConversation } from "../../lib/conversations";
+import { readRecordId } from "../../lib/form-data";
+import { readMessage } from "../../lib/message-input";
 
-import {
-  sendConversationMessage,
-  startReportConversation,
-} from "@/features/communication/application";
-import { readTextField } from "@/lib/form-data";
-import { requireUser } from "@/lib/auth";
+export async function messageOwner(_state: string, form: FormData): Promise<string> {
+  const finderId = await requireMessagesUser(true);
+  const reportId = readRecordId(form.get("reportId"));
+  const unavailable = "This report can no longer start an in-app thread.";
+  if (!reportId) return unavailable;
 
-export async function createConversation(formData: FormData) {
-  const { actor } = await requireUser();
-  const reportId = readTextField(formData, "reportId", 80);
-  if (!reportId) throw new Error("A lost-pet report is required.");
-
-  const conversation = await startReportConversation({
-    reportId,
-    finderId: actor.userId,
-  });
-  if (!conversation)
-    throw new Error("This lost-pet report is unavailable for messaging.");
-  redirect(`/messages/${conversation.id}`);
+  let id;
+  try {
+    id = await startConversation(reportId, finderId);
+  } catch {
+    return "Could not open the thread. Try again.";
+  }
+  if (!id) return unavailable;
+  revalidatePath("/messages");
+  redirect(`/messages/${id}`);
 }
 
-export async function sendMessage(formData: FormData) {
-  const { actor } = await requireUser();
-  const conversationId = readTextField(formData, "conversationId", 80);
-  const content = readTextField(formData, "content", 2000);
-  const sent = await sendConversationMessage({
-    conversationId,
-    senderId: actor.userId,
-    content,
-  });
-  if (!sent) redirect(`/messages/${encodeURIComponent(conversationId)}?send=unavailable`);
+type SendState = { kind: "idle" | "sent" } | { kind: "error"; message: string; draft: string };
+
+export async function sendMessage(_state: SendState, form: FormData): Promise<SendState> {
+  const senderId = await requireMessagesUser(true);
+  const conversationId = readRecordId(form.get("conversationId"));
+  const { content, draft } = readMessage(form.get("content"));
+  if (!conversationId) return { kind: "error", message: "This thread can’t accept messages.", draft };
+  if (content === null) return { kind: "error", message: "Use 2,000 characters or fewer in your message.", draft };
+  if (!content) return { kind: "error", message: "Write a message before sending.", draft };
+  const sent = await addMessage(conversationId, senderId, content).catch(() => null);
+  if (sent === null) return { kind: "error", message: "Could not send your message. Try again.", draft };
   revalidatePath(`/messages/${conversationId}`);
+  if (!sent) return { kind: "error", message: "This thread can’t accept messages.", draft };
+  return { kind: "sent" };
 }

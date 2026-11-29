@@ -6,15 +6,24 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
+    # Next validates the environment during type generation and build.
+    # These loopback placeholders are not live credentials.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:55321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      DATABASE_URL: postgresql://ci:placeholder@127.0.0.1:55322/postgres
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -29,7 +38,7 @@ jobs:
         run: npm run lint:boundaries
 
       - name: Validate Prisma schema
-        run: npm run db:prisma:validate
+        run: npm run db:validate
 
       - name: Type check
         run: npm run typecheck

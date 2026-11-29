@@ -1,42 +1,22 @@
-export class FormFieldError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "FormFieldError";
-  }
+import { parseCoordinates } from "./location.ts";
+
+export function readTextField(form: FormData, field: string, max: number) {
+  const value = form.get(field);
+  if (value === null) return "";
+  if (typeof value !== "string" || value.length > max || value.includes("\0")) return null;
+  return value.trim();
 }
 
-export function captureTextFields<
-  const T extends Readonly<Record<string, number>>,
->(
-  formData: FormData,
-  fieldLimits: T,
-): { [K in keyof T]: string } {
-  return Object.fromEntries(
-    Object.entries(fieldLimits).map(([name, maxLength]) => {
-      const rawValue = formData.get(name);
-      return [
-        name,
-        typeof rawValue === "string" ? rawValue.slice(0, maxLength) : "",
-      ];
-    }),
-  ) as { [K in keyof T]: string };
+function coordinate(value: FormDataEntryValue | null) {
+  return typeof value === "string" && /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value)
+    ? Number(value) : null;
 }
 
-export function readRawTextField(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
+export function readSelectedCoordinates(form: FormData) {
+  return parseCoordinates(coordinate(form.get("latitude")), coordinate(form.get("longitude")));
 }
 
-export function readTextField(
-  formData: FormData,
-  name: string,
-  maxLength = 2000,
-): string {
-  const rawValue = formData.get(name);
-  if (rawValue !== null && typeof rawValue !== "string") {
-    throw new FormFieldError(`Invalid ${name}.`);
-  }
-  const value = (rawValue ?? "").trim();
-  if (value.length > maxLength) throw new FormFieldError(`Invalid ${name}.`);
-  return value;
+export function readRecordId(value: unknown) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value)
+    ? value : null;
 }

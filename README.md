@@ -1,189 +1,256 @@
-# Max Finder Mobile
+# Max Finder Version A
 
-Max Finder helps people report lost pets, share sightings, and find recovery information. The current client is a Next.js web app. The repository uses Supabase for Auth, Storage, and PostgreSQL. Prisma provides application data access; the Supabase CLI applies SQL migrations.
+Version A is a replacement for the reference app, not a drop-in upgrade.
+It uses a different schema and runs separately from the reference app in
+Preview. Explore, FAQ, and
+Spotting pages are public. Create an account with a display name, then sign in to edit
+it on the Account page.
+Signed-in users can submit a lost pet report from Explore and edit it on Account.
+Explore pins open read-only lost report and Spotting details with a pinned
+map. Lost report contact information is reserved for signed-in viewers.
 
-## Development stages
+## Start locally
 
-| Stage | App uses | Intended use |
-| --- | --- | --- |
-| Local development | Local Supabase | Day-to-day coding and testing with disposable local data. |
-| Hosted development | Supabase development project | Vercel Preview deployments for reviewing pull requests. |
-| Production | Supabase production project | The live app for users. Changes deploy when a reviewed change is merged to `main`. |
-
-The local app connects only to local Supabase. Do not point local development at either hosted database.
-
-## Prerequisites
-
-- Git, Node.js 24, npm, Docker, and the Supabase CLI (the project scripts can invoke it through `npm exec`).
-- Local database setup uses Docker. On macOS, use the isolated Colima profile documented below. On Windows, Docker Desktop's `desktop-linux` context is supported.
-- Access to the GitHub repository and Supabase CLI login is needed for hosted migrations.
-
-Use the Node version recorded in `.nvmrc`:
+Use Node 24 and Docker through the `colima-maxfinder-local` context. If the
+Colima profile is not running, start it with `colima start --profile maxfinder-local`.
 
 ```sh
-nvm install
-nvm use
 npm ci
-```
-
-If you do not use `nvm`, install Node.js 24 yourself. Vercel currently selects Node.js 26 because `package.json` permits `>=22`; CI and local development use Node.js 24.
-
-## Local development
-
-Start the local Supabase stack. On macOS with Colima:
-
-```sh
-colima start --profile maxfinder-local
-docker context use colima-maxfinder-local
 npm run db:start
-```
-
-On Windows, start Docker Desktop and select its Linux context:
-
-```powershell
-docker context use desktop-linux
-npm run db:start
-```
-
-Initialize or reset the local database and apply its migrations and synthetic seed data:
-
-```sh
-npm run db:reset
-npm run db:configure
-npm run db:migrations
-npm run db:prisma:validate
-npm run db:prisma:generate
-```
-
-`db:reset` deletes and recreates the **local** database. It may be run again to return to a clean sample dataset. It must not be used with hosted projects.
-
-Configure the app with keys from the local Supabase stack, then start it:
-
-```sh
-npm run db:configure
 npm run dev
 ```
 
-`db:configure` creates or updates the ignored `.env.local` with loopback URLs and local keys. Do not copy `.env.example` over it. Check `docs/development-environment.md` if setup needs troubleshooting. Open <http://localhost:3000> to use the app. In a second terminal, the local auth smoke check can be run with:
+Open [the local app](http://127.0.0.1:3041). In another terminal run
+`npm run smoke:local` to check the app, Prisma, Supabase Auth, and Storage.
+`npm run db:start` applies pending local migrations and writes an ignored
+`.env.local`. It refuses to overwrite a file with mismatched settings. If
+the A02 stack is still running, stop it before starting it again to load the
+new Auth configuration.
 
-```sh
-npm run smoke:local-auth
-```
+Version A's Supabase project uses API port `55321`, PostgreSQL port `55322`,
+and local mail port `55324`. Its Docker network binds them to loopback,
+separately from the reference app.
+The setup creates private Storage buckets for smoke tests, lost pet report
+photos, and spotting photos. It does not seed user data.
+Use a test email for sign-up, then open the confirmation link from the
+[local mail inbox](http://127.0.0.1:55324) in the same browser that signed up.
+Use `127.0.0.1`, not `localhost`, so the browser can match the link to the
+signup session.
+Use `npm run db:stop` to stop only this stack.
 
-Useful local database commands:
-
-```sh
-npm run db:start
-npm run db:reset
-npm run db:migrations
-npm run test:db
-npm run test:migration-upgrade
-npm run db:media-audit
-npm run db:stop
-```
-
-When finished, stop the stack. Colima can also be stopped if nothing else is using it:
-
-```sh
-npm run db:stop
-colima stop --profile maxfinder-local
-```
-
-On Windows, leave Docker Desktop running if other projects use it.
-
-## Hosted development and pull request previews
-
-Create a feature branch and open a pull request. Vercel automatically creates a Preview deployment for the pull request; Preview uses the hosted **development** Supabase project. Reviewers should use the Preview URL. Local development remains connected to local Supabase.
-
-Vercel Preview needs these project environment variables:
-
-| Variable | Value |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Hosted development project's API URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Hosted development project's publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Hosted development project's service role key; keep secret |
-| `DATABASE_URL` | Hosted development PostgreSQL transaction-pooler URL |
-| `SUPABASE_DB_CA_CERT_BASE64` | Base64-encoded CA certificate matching that database connection |
-
-Set these in Vercel's **Preview** environment, not in tracked files or `.env.local`. Use the development project's values, never production values.
-
-### Apply migrations to hosted development
-
-Log in to the Supabase CLI if needed:
-
-```sh
-npm exec -- supabase login
-```
-
-List the remote migration state and preview pending changes:
-
-```sh
-npm run db:dev:migrations
-npm run db:dev:plan
-```
-
-Review the SQL changes and dry-run output. To apply the repository migrations to the hosted development project:
-
-```sh
-npm exec -- supabase db push --skip-vault --project-ref vkdfgxvdbhmymjkrycif
-npm run db:dev:migrations
-```
-
-The project reference is for the hosted development project. The command targets that project explicitly; it does not use the local database. `--skip-vault` avoids applying Supabase Vault changes through this workflow.
-
-If hosted development's Pet Profile images still need the legacy media transfer, the project provides:
-
-```sh
-npm run db:dev:media-configure
-npm run db:dev:media
-```
-
-These commands affect hosted development media. Review their output and use them only when that migration is needed.
-
-## Production
-
-Production uses its own Vercel Production environment variables and hosted production Supabase project. Configure the same five variable names listed above with **production** values. Keep the service role key secret and the CA certificate server-side. Do not use production credentials for local development or Preview.
-
-Production migrations are a release operation. Before applying them, coordinate with the team, confirm the production backup/recovery point, review every pending migration for data loss and compatibility with the currently deployed app, and run the dry-run. In particular, schema changes that drop legacy columns can break the currently deployed version if applied before compatible code is live.
-
-```sh
-npm exec -- supabase login
-npm exec -- supabase migration list --project-ref zbxnmkeolrcpadwzkuhp
-npm exec -- supabase db push --dry-run --skip-vault --project-ref zbxnmkeolrcpadwzkuhp
-```
-
-After reviewing the migration plan and release timing, apply and verify:
-
-```sh
-npm exec -- supabase db push --skip-vault --project-ref zbxnmkeolrcpadwzkuhp
-npm exec -- supabase migration list --project-ref zbxnmkeolrcpadwzkuhp
-```
-
-Merging an approved pull request to `main` triggers the Vercel Production deployment. Do not routinely run a manual `vercel deploy --prod`; use the repository's GitHub-to-Vercel deployment flow. After deployment, a basic read-only availability check is:
-
-```sh
-curl -fsS https://max-finder-mobile.vercel.app/api/stats
-```
-
-Never run `db:reset` or hosted-development media commands against production.
-
-## Checks before opening a pull request
+For a local production build, stop `dev` before running:
 
 ```sh
 npm run lint
+npm run lint:boundaries
 npm run typecheck
 npm test
+npm run db:validate
 npm run build
+npm start
 ```
 
-For database changes, also validate Prisma and verify the migration against a fresh local database before requesting review:
+Run `npm run smoke:local` against that process too. `/api/health` reports
+database availability without returning connection details.
 
-```sh
-npm run db:reset
-npm run db:prisma:validate
-npm run db:prisma:generate
-npm run test:db
-npm run test:migration-upgrade
-```
+### Submit a lost pet report
 
-See [`docs/development-environment.md`](docs/development-environment.md), [`docs/hosted-development-transition.md`](docs/hosted-development-transition.md), and the other specifications under [`docs/`](docs/) for detailed setup and architecture decisions.
+Sign in and choose **Report lost pet** on Explore. Pick the pet’s last-seen
+location with the map or address search. A selected pin works without an
+address when the geocoder is unavailable. Photos are optional and support
+JPEG, PNG, and WebP up to 4 MB. Email contact requires a report email;
+in-app contact does not store one. **Cancel** returns to Explore without
+saving anything.
+
+### Edit your reports
+
+Open **Account** and choose a card under **Your lost pet reports**. Edit the
+saved details, last-seen date and location, or contact method. Select a new
+photo to replace the current one, or leave the file field empty to keep it.
+New photos start centered. Click the photo preview to open the crop
+editor, then zoom and drag to choose what appears in the 16:9 frame.
+**Apply crop** updates the preview. The Account card shows that crop
+after you save the report, and the original file stays unchanged.
+
+At the bottom of the edit page, **Mark found** records when the pet was
+marked found and replaces the edit form with the pet’s name, photo (if one
+was saved), and status. Found reports can no longer be edited. The separate
+Explore sharing prompt is optional. Choose
+**Not now** or dismiss it to keep the report found without giving permission
+to feature it. **Share on Explore** adds the saved photo and pet details to
+**Reunited pets** below the map. Contact fields stay private. Swipe or focus the
+carousel and use the arrow keys to see more cards.
+**Remove report** keeps the report and photo in your Account history but
+removes it from Explore and prevents further edits. Neither action saves
+unsaved edits in the form.
+With the local app running, `npm run test:report-status` checks owner-only
+transitions, reunion visibility, stale edits, and match ranking on saved
+reports using temporary local fixtures.
+
+### Try the shared date and location fields
+
+Open [the local preview](http://127.0.0.1:3041/dev/location-date). It shows
+what the fields submit without saving a report. The initial map center,
+including a permission-based device location, is not a selected pin.
+
+Use the map’s +/− buttons, pinch, or focus the map and scroll to zoom. For
+**Use current location**, allow location access in your browser and turn on
+device Location Services. If the embedded preview times out, open the same
+local URL in your usual browser. Device location works independently of
+address lookup.
+
+Search is submit-only. Confirm that it’s a public place, then use **Search
+address** and choose a result. Placing a pin or using device location does not
+send coordinates to the geocoder. For a public pin, confirm it and use **Look
+up pin address**. The map separately loads OpenStreetMap tiles.
+
+Set `GEOCODING_URL` to the origin of a Nominatim-compatible server to enable
+these lookups. For local tests, use a fixture at `http://127.0.0.1:<port>` or an
+approved HTTPS instance. Production can use the free public
+`https://nominatim.openstreetmap.org` service. The approved Preview pilot can
+also use it with server-only `PUBLIC_NOMINATIM_PREVIEW_PILOT=1`. Only one hosted
+Version A environment may use this service at a time. Disable all public-service
+Preview deployments before enabling it in Production. It’s for a low-volume
+public-place pilot, not private locations or autocomplete. Read the
+[usage policy](https://operations.osmfoundation.org/policies/nominatim/)
+and [later considerations](docs/later-considerations.md) before enabling it.
+
+### Report a spotting
+
+Choose **Report spotting** on Explore without signing in. Add a photo
+using the same formats, size limit, and crop editor as a lost pet report.
+Choose a species, set the observation time, and select a pin explicitly.
+A successful submission opens a public page with the photo and observation.
+Failed submissions keep the details and ask you to select the photo again.
+
+Unlike a lost pet report, publishing a spotting requires a confirmed public
+pin and a verified address. The server checks the exact coordinates through
+the same geocoder, reuses a matching cached result for up to an hour, and
+ignores the submitted address label. The pin itself does not move.
+`npm run db:start` adds the local `SUPABASE_SECRET_KEY` to the ignored
+`.env.local` for the server-only photo storage calls. For hosted
+environments use the matching project's secret key, never a public variable.
+
+If a hosted project's Storage rejects its modern secret key, set the server-only
+`SUPABASE_SERVICE_ROLE_KEY` to that project's legacy service-role JWT. This
+explicit compatibility setting takes precedence for server photo operations
+only. It rejects non-service roles, another project's JWT, and local use.
+Storage verifies the signature. Never expose either credential to the browser.
+
+### Browse Explore
+
+Explore starts with a one-mile radius around your device when permitted,
+or around New York City otherwise. Search for a public place, click the
+map, drag the green search pin, or use **Search at map center** to move
+the radius. This does not change any saved report. To fill in the address
+of a device location, confirm it’s a public place and choose **Look up
+pin address**. Device location itself never triggers a geocoder request.
+
+Use **Advanced filters** below the map to combine activity, time, species,
+and breed. Hover over, focus, or tap a pin to show its preview on the map.
+Press Enter on a focused pin to reach its detail link.
+
+**Back to map** from a preview's detail page restores the search location,
+radius, filters, and view in the same browser tab. A direct detail link
+without a saved view returns to the default Explore map. The detail URL
+does not contain the search location.
+
+An active lost report shows the pet's identifying details, last-seen
+location and time, and any photo. Owners go to their report's edit view.
+Other signed-in viewers see only the contact method and instructions the
+owner chose for that report, never the account email by default.
+Signed-out viewers see the same sign-in prompt for either contact method.
+Spotting details never display contact information.
+
+### Open a private thread
+
+Sign in and open someone else’s active lost report. If the owner uses
+in-app contact, **Message owner** creates a thread or reopens the one you
+already share for that report. The owner and finder can each find it under
+**Messages**, labeled with the pet name and the other person’s display name.
+Both participants can send and reply with text. An open, visible thread
+checks for updates every five seconds and refreshes when you return to the
+tab, without clearing a draft. When the owner marks the report found, removes
+it, or switches to email, the thread stays in Messages, but no new messages
+can be sent.
+
+Run `npm run test:messages` against the local preview to check thread
+creation, duplicate clicks, participant-only history, and sends racing
+with report closure in local PostgreSQL.
+
+### Possible Spotting matches
+
+Guests, signed-in viewers, and owners editing an active report can see up to
+30 possible matches, best first. Same-species Spottings qualify if they were
+observed within 25 miles of the last-seen pin, from the last-seen time through
+the next 30 days. Future observations are excluded. Ranking favors nearby
+Spottings soon after last seen, with boosts for the same breed, shared
+description words, and closer estimated weight ranges. Missing traits give
+no boost; a weight difference never excludes a Spotting.
+
+Each result shows the distance, timing, and traits behind its rank, and
+opens the full Spotting. Saving an edit refreshes the list on the same
+report. Found and removed reports no longer show matches.
+
+### Public map API
+
+`GET /api/map` requires `minLat`, `maxLat`, `minLng`, and `maxLng`.
+Bounds include their edges. A west longitude greater than the east
+longitude means the viewport crosses the antimeridian.
+
+- `activityType`: `all` (default), `lost`, or `spotted`.
+- `species`: `Dog` or `Cat`. `breed` is a case-insensitive substring.
+- `timeRangeDays`: `1`, `7`, or `30` (default). Uses the last-seen or
+  observation time, not the time the record was created.
+- `centerLatitude`, `centerLongitude`, and `radiusMiles` are optional as
+  a group. Choose `1`, `5`, `10`, or `25` miles. Results must be within
+  both the viewport and the radius when supplied.
+
+The response contains `reports` and `spottings`, with pin coordinates
+in `[latitude, longitude]` order. It omits contact, account, and storage
+details. Photo URLs go through the app; lost report previews are readable
+only while the report is `LOST`. Invalid requests return `400`. An empty
+result is `200` with empty arrays; a database failure returns `503`.
+Run `npm run test:map` with the local app started to check the API and
+detail-page contact visibility against temporary local fixtures.
+
+## Deployment environments
+
+See [release acceptance](docs/release-acceptance.md) for the local browser
+journey and the separate Vercel Preview gate.
+
+| App | Supabase project |
+| --- | --- |
+| Local `dev` or `start` | Colima on loopback only |
+| Vercel Preview | Hosted development project |
+| Vercel Production | Separate production project |
+
+For Vercel deployments, expose Vercel's system variables so the app
+can read `VERCEL_ENV`. Set both `SUPABASE_PREVIEW_PROJECT_REF` and
+`SUPABASE_PRODUCTION_PROJECT_REF` to the same respective non-secret project
+refs in both Vercel environments. Set the matching project API URL,
+publishable key, and base64-encoded PostgreSQL CA certificate in each.
+Set `PREVIEW_DATABASE_URL` only in Preview and `DATABASE_URL` only in
+Production. Both are server-only transaction pooler URLs on port `6543`
+without query parameters. Preview never falls back to `DATABASE_URL`.
+Local development still uses `DATABASE_URL` on loopback.
+Vercel Development is not supported.
+
+For email confirmation, enable it in each Supabase project and set that
+project's Auth Site URL to the app's canonical HTTPS URL ending in
+`/auth/confirm`. Sign-up and confirmation must use the same host.
+
+Wrong stage/endpoint pairs fail when loading the Next config and before Prisma
+connects. Supply credentials from the matching project; key format validation
+does not check credentials against a hosted service. Hosted settings are
+covered by offline tests. CI builds with placeholder loopback settings
+and does not connect to either hosted Supabase project.
+
+Vercel builds pull requests as Preview. Use the stable Preview hostname
+in [release acceptance](docs/release-acceptance.md) for signup and email
+confirmation. Do not merge into `main` until the Production data migration
+and rollback have been approved separately.
+
+Prisma is the application database client. Versioned Supabase SQL migrations
+will own the application schema as features add tables; do not use Prisma
+Migrate.

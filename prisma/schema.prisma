@@ -4,130 +4,123 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["public"]
 }
 
 model User {
-  userId              String         @id @default(dbgenerated("gen_random_uuid()")) @map("user_id") @db.Uuid
-  authProviderId      String         @unique @map("auth_provider_id") @db.Uuid
-  email               String         @unique @db.VarChar(255)
-  displayName         String         @map("display_name") @db.VarChar(100)
-  role                String         @default("USER") @db.VarChar(20)
-  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  pets                Pet[]          @relation("PetOwner")
-  firstConversations  Conversation[] @relation("ConversationUser1")
-  secondConversations Conversation[] @relation("ConversationUser2")
-  sentMessages        Message[]      @relation("MessageSender")
+  id                  String          @id @db.Uuid
+  displayName         String?         @map("display_name") @db.VarChar(100)
+  lostReports         LostPetReport[]
+  finderConversations Conversation[]
+  sentMessages        Message[]
 
   @@map("users")
-  @@schema("public")
 }
 
-model Pet {
-  id           String          @id @default(dbgenerated("gen_random_uuid()")) @map("pet_id") @db.Uuid
-  ownerId      String          @map("owner_id") @db.Uuid
-  name         String          @db.Text
-  species      String          @db.Text
-  breed        String?         @db.Text
-  color        String          @db.Text
-  size         String          @db.Text
-  age          Int
-  description  String?         @db.Text
-  dateOfBirth  DateTime?       @map("date_of_birth") @db.Date
-  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  owner        User            @relation("PetOwner", fields: [ownerId], references: [userId], onDelete: Cascade)
-  reports      LostPetReport[]
-  profileImage PetImage?
+enum ReportStatus {
+  LOST
+  FOUND
+  REMOVED
 
-  @@map("pets")
-  @@schema("public")
+  @@map("report_status")
 }
 
-model PetImage {
-  imageId     String   @id @default(dbgenerated("gen_random_uuid()")) @map("image_id") @db.Uuid
-  petId       String   @unique @map("pet_id") @db.Uuid
-  storagePath String   @unique @map("storage_path") @db.Text
-  caption     String?  @db.VarChar(255)
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  pet         Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+enum ReportContactMethod {
+  in_app
+  email
 
-  @@map("pet_images")
-  @@schema("public")
+  @@map("report_contact_method")
 }
 
 model LostPetReport {
-  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @map("report_id") @db.Uuid
-  petId               String         @map("pet_id") @db.Uuid
-  status              String         @default("LOST") @db.Text
-  lastSeenAt          DateTime       @map("last_seen_at") @db.Timestamptz(6)
-  contactMethod       String         @map("contact_method") @db.Text
-  contactValue        String?        @map("contact_value") @db.Text
-  contactInstructions String?        @map("contact_instructions") @db.Text
-  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  latitude            Float          @map("last_seen_lat")
-  longitude           Float          @map("last_seen_lng")
-  weightRange         String?        @map("weight_range") @db.Text
-  description         String?        @db.Text
-  locationLabel       String         @map("last_seen_address") @db.VarChar(255)
-  pet                 Pet            @relation(fields: [petId], references: [id], onDelete: Restrict)
+  id                  String              @id @db.Uuid
+  ownerId             String              @map("owner_id") @db.Uuid
+  owner               User                @relation(fields: [ownerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  status              ReportStatus        @default(LOST)
+  foundAt             DateTime?           @map("found_at") @db.Timestamptz(3)
+  removedAt           DateTime?           @map("removed_at") @db.Timestamptz(3)
+  reunionConsentAt    DateTime?           @map("reunion_consent_at") @db.Timestamptz(3)
+  petName             String              @map("pet_name") @db.VarChar(100)
+  species             String              @db.VarChar(10)
+  breed               String?             @db.VarChar(100)
+  weightRange         String              @map("weight_range") @db.VarChar(30)
+  description         String              @db.VarChar(2000)
+  photoPath           String?             @unique @map("photo_path")
+  photoPositionX      Int                 @default(50) @map("photo_position_x")
+  photoPositionY      Int                 @default(50) @map("photo_position_y")
+  photoZoom           Int                 @default(100) @map("photo_zoom")
+  lastSeenAt          DateTime            @map("last_seen_at") @db.Timestamptz(3)
+  latitude            Float
+  longitude           Float
+  locationLabel       String?             @map("location_label") @db.VarChar(255)
+  contactMethod       ReportContactMethod @map("contact_method")
+  contactEmail        String?             @map("contact_email") @db.VarChar(254)
+  contactInstructions String?             @map("contact_instructions") @db.VarChar(2000)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   conversations       Conversation[]
 
-  @@index([status, latitude, longitude], map: "lost_pet_reports_map_idx")
+  @@index([ownerId])
   @@map("lost_pet_reports")
-  @@schema("public")
 }
 
 model Conversation {
-  id        String        @id @default(dbgenerated("gen_random_uuid()")) @map("conversation_id") @db.Uuid
+  id        String        @id @db.Uuid
   reportId  String        @map("report_id") @db.Uuid
-  user1Id   String        @map("user_1_id") @db.Uuid
-  user2Id   String        @map("user_2_id") @db.Uuid
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  user1     User          @relation("ConversationUser1", fields: [user1Id], references: [userId], onDelete: Cascade)
-  user2     User          @relation("ConversationUser2", fields: [user2Id], references: [userId], onDelete: Cascade)
-  report    LostPetReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  report    LostPetReport @relation(fields: [reportId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  finderId  String        @map("finder_id") @db.Uuid
+  finder    User          @relation(fields: [finderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   messages  Message[]
 
-  @@unique([reportId, user1Id, user2Id])
+  @@unique([reportId, finderId])
+  @@index([finderId])
   @@map("conversations")
-  @@schema("public")
 }
 
 model Message {
-  id             String       @id @default(dbgenerated("gen_random_uuid()")) @map("message_id") @db.Uuid
+  id             BigInt       @id @default(autoincrement())
   conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   senderId       String       @map("sender_id") @db.Uuid
-  content        String       @db.Text
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  readAt         DateTime?    @map("read_at") @db.Timestamptz(6)
-  sender         User         @relation("MessageSender", fields: [senderId], references: [userId], onDelete: Cascade)
-  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  content        String       @db.VarChar(2000)
+  createdAt      DateTime     @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
 
-  @@index([conversationId, createdAt], map: "messages_conversation_created_at_idx")
+  @@index([conversationId, id])
+  @@index([senderId])
   @@map("messages")
-  @@schema("public")
 }
 
 model Spotting {
-  id                            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  species                       String?  @db.Text
-  breed                         String?  @db.Text
-  weightRange                   String?  @map("weight_range") @db.Text
-  description                   String?  @db.Text
-  distinguishingCharacteristics String?  @map("distinguishing_characteristics") @db.Text
-  spottedAt                     DateTime @map("spotted_at") @db.Timestamptz(6)
-  latitude                      Decimal  @db.Decimal(9, 6)
-  longitude                     Decimal  @db.Decimal(9, 6)
-  locationLabel                 String   @map("location_label") @db.Text
-  imagePath                     String   @map("image_path") @db.Text
-  createdAt                     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                            String   @id @db.Uuid
+  species                       String   @db.VarChar(10)
+  breed                         String?  @db.VarChar(100)
+  weightRange                   String?  @map("weight_range") @db.VarChar(30)
+  description                   String?  @db.VarChar(2000)
+  distinguishingCharacteristics String?  @map("distinguishing_characteristics") @db.VarChar(2000)
+  spottedAt                     DateTime @map("spotted_at") @db.Timestamptz(3)
+  latitude                      Float
+  longitude                     Float
+  locationLabel                 String   @map("location_label") @db.VarChar(255)
+  photoPath                     String   @unique @map("photo_path")
+  photoPositionX                Int      @default(50) @map("photo_position_x")
+  photoPositionY                Int      @default(50) @map("photo_position_y")
+  photoZoom                     Int      @default(100) @map("photo_zoom")
+  createdAt                     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  @@index([latitude, longitude], map: "spottings_map_idx")
   @@map("spottings")
-  @@schema("public")
+}
+
+model GeocodingGate {
+  id          Boolean  @id
+  availableAt DateTime @map("available_at") @db.Timestamptz(3)
+
+  @@map("geocoding_gate")
+}
+
+model GeocodingCache {
+  key       String   @id
+  places    Json
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("geocoding_cache")
 }

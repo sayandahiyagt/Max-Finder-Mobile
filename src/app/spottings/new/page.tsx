@@ -1,22 +1,14 @@
-import { AppShell } from "@/components/app-shell";
-import { SpottingForm } from "@/components/spotting-form";
+import { randomUUID } from "node:crypto";
+import { SpottingForm } from "../spotting-form";
+
+export const metadata = { title: "Report spotting" };
 
 export default function NewSpottingPage() {
   return (
-    <AppShell active="Spottings">
-      <main className="app-main">
-        <div className="page-heading">
-          <div>
-            <p className="eyebrow">Anonymous contribution</p>
-            <h1>Report a spotting</h1>
-            <p>
-              Share what you saw without creating a public profile or leaving
-              contact information.
-            </p>
-          </div>
-        </div>
-        <SpottingForm />
-      </main>
-    </AppShell>
+    <section className="form-page report-page">
+      <h1>Report spotting</h1>
+      <p>The photo, observation details, and selected location will be public. No account is needed.</p>
+      <SpottingForm spottingId={randomUUID()} />
+    </section>
   );
 }

@@ -1,197 +1,47 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import nextTypescript from "eslint-config-next/typescript";
 
-const frameworkImports = [
-  {
-    name: "next",
-    message: "Keep framework dependencies at the application boundary.",
-  },
-  {
-    name: "react",
-    message: "Keep presentation dependencies out of feature logic.",
-  },
+const source = "src/**/*.{js,jsx,ts,tsx}";
+const components = "src/components/**/*.{js,jsx,ts,tsx}";
+const libraries = "src/lib/**/*.{js,jsx,ts,tsx}";
+const libraryFiles = names => names.map(name => `src/lib/${name}.ts`);
+const adapters = ["auth", "db", "environment", "geocoding-origin", "server-photos"];
+const serverOperations = [
+  "account", "conversations", "find-spotting-matches", "geocoding",
+  "lost-reports", "map-activity", "reunions", "spottings",
 ];
 
-const providerImports = [
-  {
-    name: "@supabase/ssr",
-    message: "Use the Supabase integration instead of provider clients.",
-  },
-  {
-    name: "@supabase/supabase-js",
-    message: "Use the Supabase integration instead of provider clients.",
-  },
-  ...[
-    "admin",
-    "authentication",
-    "browser",
-    "browser-auth",
-    "config",
-    "proxy",
-    "server",
-    "storage",
-    "upload",
-  ].map((module) => ({
-    name: `@/lib/supabase/${module}`,
-    message: "Keep Supabase adapters outside feature logic.",
-  })),
-];
+function modules(names) {
+  return `(?:^|/)(?:${names.join("|")})(?:\\.[cm]?[jt]sx?)?$`;
+}
 
-const serverBoundaryImports = [
-  {
-    name: "@/lib/auth",
-    message: "Keep the server-only authentication boundary out of client code.",
-  },
-];
+const prisma = { regex: "^(?:@prisma/|pg(?:/|$))", message: "Use the server persistence boundary." };
+const supabase = { regex: "^@supabase/", message: "Use the Auth or Storage adapter." };
+const database = { regex: modules(["db"]), message: "Call a server operation instead of importing the database." };
+const serverAdapters = { regex: modules(adapters), message: "Keep server adapters out of presentation and shared code." };
+const serverLogic = { regex: modules(serverOperations), message: "Keep shared helpers independent of server operations." };
+const framework = { regex: "^(?:next|react)(?:/|$)", message: "Keep shared helpers independent of the web framework." };
 
-const databaseImports = [
-  {
-    name: "@prisma/client",
-    message: "Access persistence through the feature repository.",
-  },
-  {
-    name: "@/lib/db/client",
-    message: "Access persistence through the feature repository.",
-  },
-];
+function restrict(files, patterns, ignores = []) {
+  return { files, ignores, rules: { "no-restricted-imports": ["error", { patterns }] } };
+}
 
-const featureImportPatterns = [
-  {
-    group: [
-      "next/*",
-      "react/*",
-      "**/lib/auth",
-      "**/lib/supabase/*",
-    ],
-    message:
-      "Feature modules must not depend on the web auth boundary or provider adapters.",
-  },
-];
-
-const featureRepositoryPattern = {
-  group: ["**/features/*/repository"],
-  message: "Call a feature's application interface instead of its repository.",
-};
-
-const crossFeatureRepositoryPattern = {
-  group: [
-    "../*/repository",
-    "../../features/*/repository",
-    "../../../features/*/repository",
-  ],
-  message: "Call another feature's application interface instead of its repository.",
-};
-
-const featureApplicationPattern = {
-  group: ["**/features/*/application"],
-  message:
-    "Presentation components must not depend on server-side feature operations.",
-};
-
-const presentationImportRestrictions = {
-  paths: [
-    ...databaseImports,
-    ...providerImports.slice(0, 2),
-  ],
-  patterns: [
-    {
-      group: ["**/lib/db/*"],
-      message: "Use a feature repository for database access.",
-    },
-    featureRepositoryPattern,
-  ],
-};
-
-const componentImportRestrictions = {
-  ...presentationImportRestrictions,
-  paths: [
-    ...presentationImportRestrictions.paths,
-    ...serverBoundaryImports,
-  ],
-  patterns: [
-    ...presentationImportRestrictions.patterns,
-    featureApplicationPattern,
-  ],
-};
-
-const eslintConfig = defineConfig([
+export default defineConfig([
   ...nextVitals,
-  ...nextTs,
-  globalIgnores([
-    ".next/**",
-    ".next-dev/**",
-    ".next-cloud/**",
-    ".next-cloud-dev/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-  {
-    files: ["src/app/**/*.{js,jsx,ts,tsx}", "src/components/**/*.{js,jsx,ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        presentationImportRestrictions,
-      ],
-    },
-  },
-  {
-    files: ["src/features/**/*.{js,jsx,ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            ...frameworkImports,
-            ...providerImports,
-            ...serverBoundaryImports,
-          ],
-          patterns: [
-            ...featureImportPatterns,
-            featureRepositoryPattern,
-            crossFeatureRepositoryPattern,
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/components/**/*.{js,jsx,ts,tsx}"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        componentImportRestrictions,
-      ],
-    },
-  },
-  {
-    files: [
-      "src/features/**/application.{js,jsx,ts,tsx}",
-      "src/features/**/types.{js,jsx,ts,tsx}",
-      "src/features/**/matching.{js,jsx,ts,tsx}",
-      "src/features/**/formatting.{js,jsx,ts,tsx}",
-      "src/features/**/map-contract.{js,jsx,ts,tsx}",
-    ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            ...frameworkImports,
-            ...providerImports,
-            ...databaseImports,
-          ],
-          patterns: [
-            ...featureImportPatterns,
-            { group: ["**/lib/db/*"], message: "Use a feature repository for database access." },
-            featureRepositoryPattern,
-            crossFeatureRepositoryPattern,
-          ],
-        },
-      ],
-    },
-  },
+  ...nextTypescript,
+  globalIgnores([".next/**", "next-env.d.ts"]),
+  restrict([source], [prisma, supabase, database]),
+  restrict(libraryFiles(serverOperations), [prisma, supabase]),
+  restrict(libraryFiles(["db", "conversations", "map-activity", "reunions"]), [supabase]),
+  restrict(libraryFiles(["auth", "server-photos"]), [prisma, database]),
+  restrict([components], [prisma, supabase, serverAdapters]),
+  restrict([libraries], [prisma, supabase, serverAdapters, serverLogic, framework], libraryFiles([
+    ...adapters, ...serverOperations,
+  ])),
+  // The tested app has two existing server entry points with direct reads.
+  restrict([
+    "src/app/api/health/route.ts",
+    "src/app/lost-pets/reports/[[]id[]]/page.tsx",
+  ], [prisma, supabase]),
 ]);
-
-export default eslintConfig;

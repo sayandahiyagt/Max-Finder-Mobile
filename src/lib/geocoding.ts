@@ -1,83 +1,95 @@
-import { parseCoordinates } from "./coordinates";
-import {
-  parseLocationSearchResult,
-  type LocationSearchResult,
-} from "./location-contract";
-import { isRecord } from "./record";
+import "server-only";
 
-const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
-const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
-const REQUEST_TIMEOUT_MS = 8_000;
+import { createHash } from "node:crypto";
+import { getDatabase } from "./db";
+import { parseCoordinates, type Coordinates, type Place } from "./location";
 
-const requestHeaders = {
-  Accept: "application/json",
-  "User-Agent": "MaxFinder/1.0 (community pet recovery app)",
-};
+export { geocodingOrigin } from "./geocoding-origin";
 
-function parseSearchResults(value: unknown): LocationSearchResult[] {
-  if (!Array.isArray(value)) return [];
+export class AddressLookupBusy extends Error {}
 
-  return value.flatMap((entry) => {
-    if (!isRecord(entry)) return [];
-    const result = parseLocationSearchResult({
-      latitude: entry.lat,
-      longitude: entry.lon,
-      label: entry.display_name,
-    });
-    return result ? [result] : [];
-  });
+function parsePlace(value: unknown): Place | null {
+  if (!value || typeof value !== "object" ||
+    !("lat" in value) || typeof value.lat !== "string" || !value.lat.trim() ||
+    !("lon" in value) || typeof value.lon !== "string" || !value.lon.trim() ||
+    !("display_name" in value) || typeof value.display_name !== "string") return null;
+  const point = parseCoordinates(Number(value.lat), Number(value.lon));
+  const label = value.display_name.trim().slice(0, 255);
+  return point && label ? { ...point, label } : null;
 }
 
-export async function searchLocations(
-  query: string,
-): Promise<LocationSearchResult[] | null> {
-  try {
-    const url = new URL(NOMINATIM_SEARCH_URL);
-    url.searchParams.set("format", "jsonv2");
+export async function findPlaces(origin: URL, input: string | Coordinates, signal?: AbortSignal) {
+  const search = typeof input === "string";
+  const url = new URL(search ? "/search" : "/reverse", origin);
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("accept-language", "en");
+  if (search) {
+    url.searchParams.set("q", input.replace(/\s+/gu, " "));
     url.searchParams.set("limit", "5");
-    url.searchParams.set("q", query);
-
-    const response = await fetch(url, {
-      headers: requestHeaders,
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-
-    if (!response.ok) return null;
-    return parseSearchResults(await response.json());
-  } catch {
-    return null;
+  } else {
+    url.searchParams.set("lat", String(input.latitude));
+    url.searchParams.set("lon", String(input.longitude));
+    url.searchParams.set("zoom", "16"); // Street-level labels, not house numbers.
+    url.searchParams.set("layer", "address");
   }
-}
 
-export async function reverseGeocode(
-  latitude: number,
-  longitude: number,
-): Promise<string | null> {
-  const coordinates = parseCoordinates(latitude, longitude);
-  if (!coordinates) return null;
+  const key = createHash("sha256").update(url.href).digest("hex");
+  const db = getDatabase();
+  const [cached] = await db.$queryRaw<{ places: Place[] }[]>`
+    select places from public.geocoding_cache where key = ${key} and expires_at > clock_timestamp()
+  `;
+  signal?.throwIfAborted();
+  if (cached) return cached.places;
 
+  // Persist the lease before sending. Even if a function stops mid-lookup, the
+  // slot stays closed longer than the entire request budget.
+  const deadline = performance.now() + 4_000;
+  const [slot] = await db.$queryRaw<{ available_at: Date }[]>`
+    update public.geocoding_gate set available_at = clock_timestamp() + interval '6 seconds'
+    where id and available_at <= clock_timestamp() returning available_at
+  `;
+  if (!slot) throw new AddressLookupBusy();
+
+  let throttled = false;
   try {
-    const url = new URL(NOMINATIM_REVERSE_URL);
-    url.searchParams.set("format", "jsonv2");
-    url.searchParams.set("lat", String(coordinates.latitude));
-    url.searchParams.set("lon", String(coordinates.longitude));
-
+    signal?.throwIfAborted();
+    const remaining = Math.floor(deadline - performance.now());
+    if (remaining <= 0) throw new Error("Address lookup timed out.");
+    const timeout = AbortSignal.timeout(remaining);
     const response = await fetch(url, {
-      headers: requestHeaders,
-      next: { revalidate: 3600 },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: { Accept: "application/json", "User-Agent": "MaxFinder-Version-A/1.0" },
+      cache: "no-store",
+      redirect: "error",
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
-
-    if (!response.ok) return null;
-
-    const result: unknown = await response.json();
-    if (!isRecord(result) || typeof result.display_name !== "string") {
-      return null;
+    if (response.status === 429) {
+      throttled = true;
+      throw new AddressLookupBusy();
     }
-    const address = result.display_name.trim();
-    return address ? address.slice(0, 255) : null;
-  } catch {
-    return null;
+    if (!response.ok && (search || response.status !== 404)) throw new Error("Address lookup unavailable.");
+    const data: unknown = response.ok ? await response.json() : null;
+    const candidates = search ? data : data === null ? [] : [data];
+    if (!Array.isArray(candidates)) throw new Error("Invalid address lookup response.");
+    const places = candidates.slice(0, 5).flatMap(value => {
+      const place = parsePlace(value);
+      return place ? [place] : [];
+    });
+    if (candidates.length && !places.length) throw new Error("Invalid address lookup response.");
+
+    await db.$executeRaw`delete from public.geocoding_cache where expires_at <= clock_timestamp()`;
+    await db.$executeRaw`
+      insert into public.geocoding_cache (key, places, expires_at)
+      values (${key}, ${JSON.stringify(places)}::jsonb, clock_timestamp() + interval '1 hour')
+      on conflict (key) do update set places = excluded.places, expires_at = excluded.expires_at
+    `;
+    return places;
+  } finally {
+    // Count failed and cancelled lookups too. No automatic retry or queue.
+    await db.$executeRaw`
+      update public.geocoding_gate
+      set available_at = clock_timestamp() +
+        case when ${throttled} then interval '1 minute' else interval '1100 milliseconds' end
+      where id and available_at = ${slot.available_at}
+    `;
   }
 }

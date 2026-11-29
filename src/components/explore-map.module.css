@@ -1,0 +1,109 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions a { margin: 0; }
+.actions a + a { background: var(--surface); color: var(--foreground); border: 1px solid #698379; }
+
+.explore { display: grid; gap: 12px; margin-block-start: 16px; }
+.explore .location { margin: 0; gap: 10px; padding: 14px; }
+.location button:not(:disabled) { background: var(--background); color: var(--foreground); }
+.location p[role="status"]:empty { display: none; }
+.tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.tools button, .tools select { width: auto; }
+.tools label { display: flex; align-items: center; gap: 8px; }
+.map { position: relative; isolation: isolate; container-type: inline-size; }
+.map :global(.leaflet-container) { height: clamp(330px, 58vh, 620px); }
+.radius { vector-effect: non-scaling-stroke; }
+.mapFooter, .activity { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend span { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
+
+.lost { --pin-color: #f08b39; }
+.spotted { --pin-color: #2884d3; }
+.legend span { background: var(--pin-color); }
+.pin { border-radius: 50%; }
+.pin::after {
+  /* Leaflet sets the marker's display; center the dot on the icon anchor without it. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pin-color);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 5px #0009;
+}
+.pin:hover::after, .pin:focus-visible::after { outline: 2px solid #111a18; outline-offset: 2px; }
+.searchPin { background: #17624c; border: 3px solid #fff; border-radius: 4px; box-shadow: 0 1px 5px #0009; }
+
+.smallButton {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #698379;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  font: inherit;
+}
+.smallButton:hover { text-decoration: underline; }
+.smallButton:active { box-shadow: inset 0 0 0 2px var(--green); }
+.preview {
+  position: absolute;
+  z-index: 1001;
+  visibility: hidden;
+  width: min(220px, calc(100% - 74px));
+  border: 1px solid #698379;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 3px 12px #0008;
+}
+.preview a {
+  display: grid;
+  min-height: 44px;
+  padding: 6px;
+  gap: 8px;
+  border-radius: inherit;
+  color: var(--foreground);
+  text-decoration: none;
+}
+.preview a:focus-visible { outline-offset: 2px; }
+.preview a:is(:hover, :active) .previewAction { text-decoration: underline; }
+.preview a:active { background: var(--background); }
+.preview :global(.photo-frame) { border-radius: 4px; }
+.previewText { min-width: 0; padding: 0 3px 2px; }
+.previewText :is(h2, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+.previewText h2 { font-size: 0.9375rem; line-height: 1.35; }
+.previewText p { font-size: 0.75rem; }
+.previewAction { display: block; margin-top: 3px; color: var(--green); font-size: 0.8125rem; font-weight: 700; }
+
+@container (max-width: 565px) {
+  .preview a {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    align-items: center;
+    aspect-ratio: 16 / 9;
+    gap: 6px;
+  }
+}
+.explore .filters { display: block; margin: 0; padding: 0 14px; }
+.filters summary { padding-block: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.filters summary:hover { text-decoration: underline; }
+.filters > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-block-end: 14px;
+}
+
+@media (max-width: 700px) {
+  .filters > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
