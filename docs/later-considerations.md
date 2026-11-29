@@ -40,3 +40,20 @@ spottings.
 A Nominatim-compatible replacement only needs a new `GEOCODING_URL`. Photon
 or a different API needs a server adapter and a policy review before changing
 the shared picker or allowing private input.
+
+## Signup during the Version A pilot
+
+The Production pilot uses [Supabase's default email sender](https://supabase.com/docs/guides/auth/auth-smtp).
+Email confirmation is required, and the sender delivers confirmation emails
+only to addresses on the Supabase project team. Invite only team members to
+sign up. This restriction does not require a Vercel upgrade or a sending
+domain for the pilot.
+
+Use the canonical app hostname for both signup and the confirmation link.
+Before switching live traffic, verify in a team inbox that a signup email
+arrives, the link confirms the account in the same browser, and the user
+can sign out and sign back in.
+
+Before inviting anyone outside the project team, configure custom SMTP with
+a verified sending domain and repeat the same check with a non-team inbox.
+The app can keep its Vercel hostname.
