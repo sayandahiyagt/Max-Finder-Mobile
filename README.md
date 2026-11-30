@@ -11,8 +11,10 @@ map. Lost report contact information is reserved for signed-in viewers.
 
 ## Start locally
 
-Use Node 24 and Docker through the `colima-maxfinder-local` context. If the
-Colima profile is not running, start it with `colima start --profile maxfinder-local`.
+Use Node 24 and npm. On macOS, start Colima with
+`colima start --profile maxfinder-local`. On Windows, start Docker Desktop
+with Linux containers and use its `desktop-linux` context. The setup script
+selects the local Docker context for your platform.
 
 ```sh
 npm ci
@@ -23,9 +25,13 @@ npm run dev
 Open [the local app](http://127.0.0.1:3041). In another terminal run
 `npm run smoke:local` to check the app, Prisma, Supabase Auth, and Storage.
 `npm run db:start` applies pending local migrations and writes an ignored
-`.env.local`. It refuses to overwrite a file with mismatched settings. If
-the A02 stack is still running, stop it before starting it again to load the
-new Auth configuration.
+`.env.local`. It refuses to overwrite a file with mismatched settings.
+If you have a `.env.local` from the reference app, save it in a private
+location outside the checkout before starting Version A. On Windows, use a
+filesystem that supports Windows file permissions, such as NTFS. The script
+creates `.env.local` with access limited to the current account and checks
+those permissions on later starts. If the A02 stack is still running, stop
+it before starting it again to load the new Auth configuration.
 
 Version A's Supabase project uses API port `55321`, PostgreSQL port `55322`,
 and local mail port `55324`. Its Docker network binds them to loopback,
@@ -221,7 +227,7 @@ journey and the separate Vercel Preview gate.
 
 | App | Supabase project |
 | --- | --- |
-| Local `dev` or `start` | Colima on loopback only |
+| Local `dev` or `start` | Local Supabase on loopback via Colima or Docker Desktop |
 | Vercel Preview | Hosted development project |
 | Vercel Production | Separate production project |
 
