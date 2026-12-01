@@ -15,6 +15,9 @@ const db = new PrismaClient({ adapter: new PrismaPg(env.pool) });
 const app = "http://127.0.0.1:3041";
 const accounts = [];
 const spottingIds = [];
+const photos = admin.storage.from("lost-pet-images");
+const uploads = [];
+const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1uoAAAAASUVORK5CYII=", "base64");
 
 async function createAccount(displayName) {
   const credentials = { email: `${randomUUID()}@example.test`, password: randomUUID() };
@@ -124,7 +127,11 @@ try {
     description: "White paws and crooked tail", latitude: 38.89, longitude: -77.03,
     lastSeenAt: new Date("2025-01-01T12:00Z"), contactMethod: "in_app", ...changes,
   } });
-  const first = await makeReport("Thread fixture Scout");
+  const firstId = randomUUID();
+  const photoPath = `${owner.id}/${firstId}/fixture.png`;
+  assert.equal((await photos.upload(photoPath, pixel, { contentType: "image/png" })).error, null);
+  uploads.push(photoPath);
+  const first = await makeReport("Thread fixture Scout", { id: firstId, photoPath });
   const second = await makeReport("Thread fixture Clover");
   const email = await makeReport("Thread fixture Email", { contactMethod: "email", contactEmail: "report-only@example.test" });
   const found = await makeReport("Thread fixture Found", { status: "FOUND", foundAt: new Date() });
@@ -291,7 +298,10 @@ try {
   console.log("Messages passed: concurrent reuse, private history, reply and sender identity, ranking after edit, terminal guards, and the PostgreSQL send-vs-Found race.");
 } finally {
   if (spottingIds.length) await db.spotting.deleteMany({ where: { id: { in: spottingIds } } });
-  const cleanup = await Promise.allSettled(accounts.map(id => admin.auth.admin.deleteUser(id)));
+  const cleanup = await Promise.allSettled([
+    ...accounts.map(id => admin.auth.admin.deleteUser(id)),
+    ...(uploads.length ? [photos.remove(uploads)] : []),
+  ]);
   await db.$disconnect();
   assert.ok(cleanup.every(result => result.status === "fulfilled" && !result.value.error), "Local test account cleanup failed.");
 }

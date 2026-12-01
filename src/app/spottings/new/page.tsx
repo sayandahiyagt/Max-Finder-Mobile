@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { SpottingForm } from "../spotting-form";
 
-export const metadata = { title: "Report spotting" };
+export const metadata = { title: "Report A Spotting" };
 
 export default function NewSpottingPage() {
   return (
     <section className="form-page report-page">
-      <h1>Report spotting</h1>
-      <p>The photo, observation details, and selected location will be public. No account is needed.</p>
+      <h1>Report A Spotting</h1>
+      <p>Fields marked * are required</p>
       <SpottingForm spottingId={randomUUID()} />
     </section>
   );

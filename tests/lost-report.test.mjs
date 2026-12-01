@@ -48,10 +48,22 @@ test("email requires an address and accepts a chosen label without changing coor
   assert.equal(valid.report.longitude, -73.125);
 });
 
+test("accepts omitted or blank estimated weight and description", () => {
+  const omitted = draft();
+  omitted.delete("weightRange");
+  omitted.delete("description");
+  for (const form of [omitted, draft({ weightRange: "", description: " \n " })]) {
+    const result = parseLostReport(form);
+    assert.equal(result.kind, "valid");
+    assert.equal(result.report.weightRange, "Unknown");
+    assert.equal(result.report.description, "");
+  }
+});
+
 test("rejects blank and invalid required report inputs", () => {
   for (const fields of [
     { petName: "" }, { petName: "a".repeat(101) }, { species: "Unknown" },
-    { description: " \n " }, { weightRange: "invalid" },
+    { description: "a".repeat(2001) }, { weightRange: "invalid" },
     { latitude: "" }, { longitude: "NaN" }, { latitude: "91" }, { longitude: "0x10" },
     { lastSeenAt: "2026-02-30T12:45" }, { lastSeenAtTimezoneOffset: "" },
     { lastSeenAtTimezoneOffset: "841" }, { contactMethod: "phone" },

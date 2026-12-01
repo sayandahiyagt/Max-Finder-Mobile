@@ -6,13 +6,13 @@ import { newYork, type Coordinates, type Place } from "../lib/location";
 import { deviceLocationErrors, getDeviceCoordinates } from "../lib/location-client";
 import type { MapActivity, MapPin } from "../lib/map-activity";
 import { readExplore, rememberExplore, type ExploreFilters } from "../lib/map-navigation";
-import { mapActivityTypes, mapRadiusMiles, mapTimeRangeDays } from "../lib/map-request";
+import { mapActivityTypes, mapTimeRangeDays, maxMapRadiusMiles, minMapRadiusMiles } from "../lib/map-request";
 import { speciesOptions } from "../lib/pet-options";
 import { ExploreLayers } from "./explore-layers";
 import styles from "./explore-map.module.css";
 import { MapSurface, wrappedCoordinates } from "./map-surface";
 import { PinPreview, type PinPreviewSelection } from "./pin-preview";
-import { PublicPlaceNotice, PublicPlaceSearch, usePlaceLookup } from "./public-place-search";
+import { PublicAddressDialog, PublicPlaceSearch, usePlaceLookup, type PublicAddressDialogHandle } from "./public-place-search";
 
 type ActivityResult = { kind: "ready"; activity: MapActivity } | { kind: "error" };
 const activityOptions = { all: "All activity", lost: "Lost pet reports", spotted: "Spottings" } as const;
@@ -25,17 +25,23 @@ function useMapActivity(query: string | undefined, attempt: number) {
   useEffect(() => {
     if (!request.query) return;
     const controller = new AbortController();
-    void fetch(`/api/map?${request.query}`, {
-      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
-    }).then(async response => {
-      if (!response.ok) throw new Error("Map request failed.");
-      return await response.json() as MapActivity;
-    }).then(activity => {
-      if (!controller.signal.aborted) setResponse({ request, result: { kind: "ready", activity } });
-    }).catch(() => {
-      if (!controller.signal.aborted) setResponse({ request, result: { kind: "error" } });
-    });
-    return () => controller.abort();
+    // Wait for rapid slider changes before fetching the visible pins.
+    const timer = setTimeout(() => {
+      void fetch(`/api/map?${request.query}`, {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
+      }).then(async response => {
+        if (!response.ok) throw new Error("Map request failed.");
+        return await response.json() as MapActivity;
+      }).then(activity => {
+        if (!controller.signal.aborted) setResponse({ request, result: { kind: "ready", activity } });
+      }).catch(() => {
+        if (!controller.signal.aborted) setResponse({ request, result: { kind: "error" } });
+      });
+    }, 120);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [request]);
   return response?.request === request ? response.result : null;
 }
@@ -43,10 +49,12 @@ function useMapActivity(query: string | undefined, attempt: number) {
 export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   const hint = useId();
   const map = useRef<LeafletMap>(null);
+  const address = useRef<HTMLInputElement>(null);
+  const consentDialog = useRef<PublicAddressDialogHandle>(null);
   const [restored] = useState(() => readExplore(returnKey));
   const [mapKey] = useState(() => restored && returnKey ? returnKey : crypto.randomUUID());
   const [center, setCenter] = useState<Coordinates>(restored?.center ?? newYork);
-  const [miles, setMiles] = useState<(typeof mapRadiusMiles)[number]>(restored?.miles ?? 1);
+  const [miles, setMiles] = useState(restored?.miles ?? minMapRadiusMiles);
   const [camera, setCamera] = useState(restored?.camera);
   const [bounds, setBounds] = useState<{ view: string; value: string }>();
   const [filters, setFilters] = useState<ExploreFilters>(
@@ -59,6 +67,7 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   const restoringFocus = useRef(false);
   const lookup = usePlaceLookup(restored?.field.text ?? "New York City", restored?.field.selected);
   const { revise, isCurrent, replace, setFeedback } = lookup;
+  const radiusText = `${miles} ${miles === 1 ? "mile" : "miles"}`;
   const view = `${center.latitude},${center.longitude},${miles}`;
   const onBounds = useCallback((value: string) => {
     setBounds(previous => previous?.view === view && previous.value === value ? previous : { view, value });
@@ -135,13 +144,21 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
     replace(label, true);
   }
 
+  function pickPin(point: Coordinates) {
+    if (consentDialog.current?.open(() => lookup.reverse(point, undefined, true))) {
+      choose(point, "Dropped pin");
+    }
+  }
+
   async function locateDevice() {
     const version = revise();
     setFeedback({ kind: "status", text: "Getting device location…" });
     const result = await getDeviceCoordinates();
     if (!isCurrent(version)) return;
-    if ("point" in result) choose(result.point, "Current location");
-    else setFeedback({ kind: "error", text: deviceLocationErrors[result.error] });
+    if ("point" in result) {
+      choose(result.point, "Current location");
+      lookup.reverse(result.point, undefined, true);
+    } else setFeedback({ kind: "error", text: deviceLocationErrors[result.error] });
   }
 
   function rememberMap() {
@@ -157,50 +174,16 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
     <div className={styles.explore}>
       <div className={`stacked-form ${styles.location}`}>
         <PublicPlaceSearch lookup={lookup} label="Search location" idleText=""
+          consent={{
+            layout: "explore", address,
+            onFind: () => consentDialog.current?.open(() => lookup.search(true)),
+            onLocate: () => consentDialog.current?.open(() => void locateDevice()),
+          }}
           onChoose={(place: Place) => choose(place, place.label)} />
-        <div className={styles.tools}>
-          <button type="button" onClick={() => void locateDevice()}>Use current location</button>
-          <label>Radius
-            <select value={miles} onChange={event => {
-              const value = mapRadiusMiles.find(value => String(value) === event.target.value);
-              if (value) {
-                closePreview();
-                setCamera(undefined);
-                setMiles(value);
-              }
-            }}>
-              {mapRadiusMiles.map(value => <option key={value} value={value}>{value} {value === 1 ? "mile" : "miles"}</option>)}
-            </select>
-          </label>
-          {lookup.field.selected && <button type="button" disabled={!lookup.confirmed}
-            onClick={() => lookup.reverse(center)}>Look up pin address</button>}
-        </div>
-        <PublicPlaceNotice />
-      </div>
-      <p id={hint}>Click the map or drag the green pin to move the search center. Focus the map to scroll or use the arrow keys.</p>
-      <div className={styles.map}>
-        <MapSurface ref={map} center={center} radiusMiles={miles} camera={camera} label="Community map" descriptionId={hint}>
-          <ExploreLayers center={center} miles={miles} pins={pins} onBounds={onBounds}
-            onPick={point => choose(point, "Dropped pin")} onPreview={showPreview}
-            onPreviewLeave={leavePreview} onMoveStart={closePreview} />
-        </MapSurface>
-        {shownPreview && <PinPreview selection={shownPreview} card={previewCard}
-          mapKey={mapKey} onNavigate={rememberMap} onEnter={keepPreview} onLeave={leavePreview} />}
-      </div>
-      <div className={styles.mapFooter}>
-        <ul className={styles.legend} aria-label="Map legend">
-          <li><span className={styles.lost} />Lost pet report</li>
-          <li><span className={styles.spotted} />Spotting</li>
-        </ul>
-        <button type="button" className={styles.smallButton} onClick={() => {
-          if (map.current) choose(wrappedCoordinates(map.current, map.current.getCenter()), "Dropped pin");
-        }}>Search at map center</button>
-      </div>
-      <div className={styles.activity}>
-        <p role="status">{!activity ? "Loading map activity…" : activity.kind === "error" ? "Map activity couldn’t load."
-          : `${reports.length} ${reports.length === 1 ? "lost pet report" : "lost pet reports"} · ${spottings.length} ${spottings.length === 1 ? "spotting" : "spottings"}`}</p>
-        {activity?.kind === "error" && <button type="button" className={styles.smallButton}
-          onClick={() => setAttempt(value => value + 1)}>Retry map</button>}
+        <PublicAddressDialog ref={consentDialog} onChangeAddress={() => {
+          replace("", false);
+          address.current?.focus();
+        }} />
       </div>
       <details className={`stacked-form ${styles.filters}`}>
         <summary>Advanced filters</summary>
@@ -233,6 +216,34 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
           </label>
         </div>
       </details>
+      <p id={hint}>Click the map or drag the green pin to move the search center. Focus the map to scroll or use the arrow keys.</p>
+      <div className={styles.map}>
+        <MapSurface ref={map} center={center} radiusMiles={miles} camera={camera} label="Community map" descriptionId={hint}>
+          <ExploreLayers center={center} miles={miles} pins={pins} onBounds={onBounds}
+            onPick={pickPin} onPreview={showPreview} onPreviewLeave={leavePreview} onMoveStart={closePreview} />
+        </MapSurface>
+        <label className={styles.radiusControl}>
+          <span>Radius <span>{radiusText}</span></span>
+          <input type="range" min={minMapRadiusMiles} max={maxMapRadiusMiles} step={1} value={miles}
+            aria-label="Radius" aria-valuetext={radiusText} onChange={event => {
+              closePreview();
+              setCamera(undefined);
+              setMiles(event.currentTarget.valueAsNumber);
+            }} />
+        </label>
+        {shownPreview && <PinPreview selection={shownPreview} card={previewCard}
+          mapKey={mapKey} onNavigate={rememberMap} onEnter={keepPreview} onLeave={leavePreview} />}
+      </div>
+      <ul className={styles.legend} aria-label="Map legend">
+        <li><span className={styles.lost} />Lost pet report</li>
+        <li><span className={styles.spotted} />Spotting</li>
+      </ul>
+      <div className={styles.activity}>
+        <p role="status">{!activity ? "Loading map activity…" : activity.kind === "error" ? "Map activity couldn’t load."
+          : `${reports.length} ${reports.length === 1 ? "lost pet report" : "lost pet reports"} · ${spottings.length} ${spottings.length === 1 ? "spotting" : "spottings"}`}</p>
+        {activity?.kind === "error" && <button type="button" className={styles.smallButton}
+          onClick={() => setAttempt(value => value + 1)}>Retry map</button>}
+      </div>
     </div>
   );
 }

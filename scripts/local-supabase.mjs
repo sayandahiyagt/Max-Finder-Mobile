@@ -1,14 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { readEnvironment } from "../src/lib/environment.ts";
+import { assertPrivateWindowsEnv, writePrivateWindowsEnv } from "./windows-local-env.mjs";
 
 const [command] = process.argv.slice(2);
-const context = "colima-maxfinder-local";
+const windows = process.platform === "win32";
+const context = windows ? "desktop-linux" : "colima-maxfinder-local";
 const network = "max-finder-version-a-loopback";
 const bindOption = "com.docker.network.bridge.host_binding_ipv4";
 const cwd = fileURLToPath(new URL("../", import.meta.url));
+const supabaseCli = fileURLToPath(new URL("../node_modules/supabase/dist/supabase.js", import.meta.url));
 if (process.argv.length !== 3 || !["start", "stop"].includes(command)) {
   throw new Error("Use npm run db:start or npm run db:stop.");
 }
@@ -22,11 +25,12 @@ function docker(...args) {
 }
 
 if (docker("info").status !== 0) {
-  throw new Error(`Start Colima with the Docker context ${context} first.`);
+  const engine = windows ? "Docker Desktop with Linux containers" : "Colima";
+  throw new Error(`Start ${engine} with the Docker context ${context} first.`);
 }
 
 function supabase(...args) {
-  const result = spawnSync("supabase", [...args, "--network-id", network], {
+  const result = spawnSync(process.execPath, [supabaseCli, ...args, "--network-id", network], {
     cwd,
     env,
     encoding: "utf8",
@@ -66,20 +70,29 @@ if (command === "stop") {
   supabase("migration", "up", "--local");
 
   const path = fileURLToPath(new URL("../.env.local", import.meta.url));
-  if (existsSync(path)) {
+  const file = (windows ? lstatSync : statSync)(path, { throwIfNoEntry: false });
+  if (file) {
+    if (windows) {
+      if (!file.isFile()) throw new Error(".env.local must be a regular file on Windows.");
+      assertPrivateWindowsEnv(path);
+    } else if (file.mode & 0o077) {
+      throw new Error("Restrict .env.local file permissions before using local credentials.");
+    }
+
     const existing = parseEnv(readFileSync(path, "utf8"));
     if (!Object.entries(settings).every(([key, value]) => existing[key] === value) ||
       (existing.SUPABASE_SECRET_KEY !== undefined && existing.SUPABASE_SECRET_KEY !== status.SECRET_KEY)) {
       throw new Error("Existing .env.local does not match Version A's local stack; it was not changed.");
     }
-    if (statSync(path).mode & 0o077) throw new Error("Restrict .env.local file permissions before using local credentials.");
     if (existing.SUPABASE_SECRET_KEY === undefined) {
       appendFileSync(path, `\nSUPABASE_SECRET_KEY=${JSON.stringify(status.SECRET_KEY)}\n`);
     }
   } else {
     const lines = Object.entries({ ...settings, SUPABASE_SECRET_KEY: status.SECRET_KEY })
       .map(([key, value]) => `${key}=${JSON.stringify(value)}`);
-    writeFileSync(path, `${lines.join("\n")}\n`, { flag: "wx", mode: 0o600 });
+    const contents = `${lines.join("\n")}\n`;
+    if (windows) writePrivateWindowsEnv(path, contents);
+    else writeFileSync(path, contents, { flag: "wx", mode: 0o600 });
   }
   console.log("Version A Supabase is ready. Local settings are in .env.local.");
 }

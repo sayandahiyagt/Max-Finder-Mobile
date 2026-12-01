@@ -1,23 +1,28 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode, type Ref } from "react";
 import type { Place } from "../lib/location";
 import { LocalDateTimeField } from "./local-date-time-field";
-import { LocationPicker } from "./location-picker";
+import { LocationPicker, type LocationPickerHandle } from "./location-picker";
+import type { PublicPlaceSearchLayout } from "./public-place-search";
 
-export function LocationDateInputs({ dateName, dateLabel, initialDateTime, initialLocation, requirePublicLocation, onReady }: {
+export function LocationDateInputs({ dateName, dateLabel, initialDateTime, initialLocation, locationLayout, locationRef, onReady, visible, children }: {
   dateName: string;
   dateLabel: string;
   initialDateTime?: string;
   initialLocation?: Place;
-  requirePublicLocation?: boolean;
+  locationLayout?: Exclude<PublicPlaceSearchLayout, "explore">;
+  locationRef?: Ref<LocationPickerHandle>;
   onReady: (ready: boolean) => void;
+  visible?: boolean;
+  children?: ReactNode;
 }) {
   useEffect(() => { onReady(true); }, [onReady]);
   return (
     <>
       <LocalDateTimeField name={dateName} label={dateLabel} initialDateTime={initialDateTime} />
-      <LocationPicker initialLocation={initialLocation} requirePublicLocation={requirePublicLocation} />
+      {children}
+      <LocationPicker initialLocation={initialLocation} layout={locationLayout} selectionRef={locationRef} visible={visible} />
     </>
   );
 }

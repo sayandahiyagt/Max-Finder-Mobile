@@ -8,11 +8,10 @@ async function save(mode: "create" | "edit", form: FormData): Promise<LostReport
   const result = await saveLostReport(mode, form);
   if (result.kind === "saved") {
     revalidatePath("/account");
-    if (mode === "edit") {
-      const detail = `/lost-pets/reports/${result.id}`;
-      revalidatePath(`${detail}/edit`);
-      revalidatePath(detail);
-    }
+    const detail = `/lost-pets/reports/${result.id}`;
+    if (mode === "create") redirect(`${detail}?view=details`);
+    revalidatePath(`${detail}/edit`);
+    revalidatePath(detail);
     return { kind: "saved" };
   }
   return result;

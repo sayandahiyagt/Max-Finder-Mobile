@@ -20,9 +20,9 @@ export function parseLostReport(form: FormData) {
   const breed = text(form, "breed", 100);
   if (breed === null || /[\r\n]/.test(breed)) return invalid("Enter the breed on one line, or leave it blank.");
   const weightRange = text(form, "weightRange", 30);
-  if (!weightRange || !weightRanges.includes(weightRange)) return invalid("Choose an estimated weight range, or choose Unknown.");
+  if (weightRange === null || (weightRange && !weightRanges.includes(weightRange))) return invalid("Choose a valid estimated weight, or leave it blank.");
   const description = text(form, "description", 2000);
-  if (!description) return invalid("Describe the pet in 1 to 2,000 characters.");
+  if (description === null) return invalid("Keep the description to 2,000 characters.");
   const lastSeenAt = parseLocalDateTime(form.get("lastSeenAt"), form.get("lastSeenAtTimezoneOffset"));
   if (!lastSeenAt) return invalid("Enter a valid last-seen date and time.");
   const point = readSelectedCoordinates(form);
@@ -42,7 +42,7 @@ export function parseLostReport(form: FormData) {
   return {
     kind: "valid",
     report: {
-      petName, species, breed: breed || null, weightRange, description, lastSeenAt, ...point,
+      petName, species, breed: breed || null, weightRange: weightRange || "Unknown", description, lastSeenAt, ...point,
       locationLabel: locationLabel || null, contactMethod, contactEmail,
       contactInstructions: contactInstructions || null,
     },

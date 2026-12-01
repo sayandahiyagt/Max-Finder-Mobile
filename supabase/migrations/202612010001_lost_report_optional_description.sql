@@ -1,0 +1,1 @@
+alter table public.lost_pet_reports drop constraint lost_pet_reports_description_check;

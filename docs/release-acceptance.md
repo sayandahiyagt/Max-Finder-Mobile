@@ -36,12 +36,13 @@ owner, finder, and unrelated viewer. Do not use real pet or contact data.
    tail” and the other “Brown ears and long nose.” Use the same unique test
    prefix in their breeds so you can filter out unrelated pins. First try
    a file named `.png` that is not a PNG. Check that nothing was published
-   and that the form retained the description, time, and pin. If address
-   verification is busy, wait briefly and reselect the photo before
-   submitting again.
+   and that the form retained the description, time, pin, and selected file.
+   Replace the invalid file. If address verification is busy with a valid
+   photo selected, wait briefly and submit again with the same selection.
 2. As the owner, submit a dog report with a photo, the first Spotting's
    description, and a last-seen time before both observations. Choose
-   in-app contact. Use the test breed prefix with a different breed from
+   in-app contact and verify that submission opens the report details. Use
+   the test breed prefix with a different breed from
    either Spotting, so the description controls their order.
 3. Back as a visitor, search for the public place. Choose a five-mile
    radius and filter by the last 24 hours, dog, and the breed prefix. Open

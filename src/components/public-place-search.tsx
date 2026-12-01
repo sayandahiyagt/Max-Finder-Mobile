@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
 import type { Coordinates, Place } from "../lib/location";
 import { AddressLookupBusy, AddressLookupNotConfigured, lookupPlaces } from "../lib/location-client";
 import styles from "./location-picker.module.css";
@@ -24,15 +24,15 @@ export function usePlaceLookup(initialLabel?: string, initiallySelected = initia
   const isCurrent = useCallback((version: number) => version === revision.current, []);
   useEffect(() => () => { revise(); }, [revise]);
 
-  const replace = useCallback((text: string, selected: boolean) => {
+  const replace = useCallback((text: string, selected: boolean, publicLocation = false) => {
     revise();
     setField({ text, selected });
-    setConfirmed(false);
+    setConfirmed(publicLocation);
     setFeedback({ kind: "idle" });
   }, [revise]);
 
-  async function lookup(input: { query: string } | Coordinates, apply: (places: Place[]) => void) {
-    if (!confirmed || pending.current) return;
+  async function lookup(input: { query: string } | Coordinates, publicLocation: boolean, apply: (places: Place[]) => void) {
+    if (!publicLocation || pending.current) return;
     const version = revise();
     const controller = new AbortController();
     pending.current = controller;
@@ -53,17 +53,16 @@ export function usePlaceLookup(initialLabel?: string, initiallySelected = initia
     }
   }
 
-  function search() {
+  function search(publicLocation = confirmed) {
     const query = field.text.trim();
     if (field.selected || query.length < 2) return;
-    void lookup({ query }, places => setFeedback(places.length
+    void lookup({ query }, publicLocation, places => setFeedback(places.length
       ? { kind: "results", places }
       : { kind: "status", text: "No addresses found. Try adding a city or postal code." }));
   }
 
-  function reverse(point: Coordinates, onLabel?: (label: string) => void) {
-    if (!field.selected) return;
-    void lookup(point, ([place]) => {
+  function reverse({ latitude, longitude }: Coordinates, onLabel?: (label: string) => void, publicLocation = confirmed) {
+    void lookup({ latitude, longitude }, publicLocation, ([place]) => {
       if (place) {
         setField({ text: place.label, selected: true });
         onLabel?.(place.label);
@@ -83,18 +82,57 @@ export function usePlaceLookup(initialLabel?: string, initiallySelected = initia
   };
 }
 
-export function PublicPlaceSearch({ lookup, onChoose, onEdit, required, idleText, label = "Location address" }: {
+export type PublicPlaceSearchLayout = "spotting" | "lost-report" | "edit-lost-report" | "explore";
+
+const layoutClass = {
+  "lost-report": styles.lostReportSearch,
+  "edit-lost-report": styles.inlineSearch,
+  spotting: styles.spottingSearch,
+  explore: styles.inlineSearch,
+};
+
+export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText, label = "Location address" }: {
   lookup: ReturnType<typeof usePlaceLookup>;
   onChoose: (place: Place) => void;
   onEdit?: () => void;
-  required?: boolean;
+  consent?: {
+    layout: PublicPlaceSearchLayout;
+    address: RefObject<HTMLInputElement | null>;
+    onFind: () => void;
+    onLocate: () => void;
+  };
   idleText: string;
   label?: string;
 }) {
   const resultsId = useId();
-  const address = useRef<HTMLInputElement>(null);
+  const defaultAddress = useRef<HTMLInputElement>(null);
+  const address = consent?.address ?? defaultAddress;
   const results = useRef<HTMLUListElement>(null);
   const { field, confirmed, feedback } = lookup;
+  const layout = consent?.layout;
+  const requiresSelection = Boolean(layout && layout !== "explore");
+  const canSearch = !field.selected && field.text.trim().length >= 2 && (Boolean(consent) || confirmed);
+  const deviceOption = consent && (
+    <>
+      <span className={styles.searchSeparator}>or</span>
+      <button className={styles.useLocation} type="button" aria-haspopup="dialog"
+        onClick={consent.onLocate}>Use current location</button>
+    </>
+  );
+
+  useEffect(() => {
+    if (requiresSelection) {
+      const message = !field.selected ? "Choose a matching address or place a pin on the map."
+        : feedback.kind === "pending" ? "Wait for the pin’s address lookup to finish." : "";
+      address.current?.setCustomValidity(message);
+    }
+  }, [address, feedback.kind, field.selected, requiresSelection]);
+
+  function search() {
+    if (!canSearch) return;
+    if (consent) consent.onFind();
+    else lookup.search();
+  }
 
   function dismiss() {
     lookup.revise();
@@ -104,10 +142,12 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, required, idleText
 
   return (
     <>
-      <div className={styles.search}>
+      <div className={layout ? `${styles.search} ${layoutClass[layout]}` : styles.search}>
         <label>
           {label}
-          <input ref={address} type="search" autoComplete="off" placeholder="Public landmark or street"
+          <input ref={address} type="search" autoComplete="off"
+            placeholder={consent ? (field.selected ? "Pin selected" : "Public address") : "Public landmark or street"}
+            aria-required={requiresSelection || undefined}
             aria-controls={feedback.kind === "results" ? resultsId : undefined}
             maxLength={255} value={field.text}
             onChange={event => {
@@ -120,7 +160,7 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, required, idleText
                 event.preventDefault();
                 const first = results.current?.querySelector("button");
                 if (first) first.focus();
-                else lookup.search();
+                else search();
               } else if (event.key === "ArrowDown" && feedback.kind === "results") {
                 event.preventDefault();
                 results.current?.querySelector("button")?.focus();
@@ -130,13 +170,19 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, required, idleText
               }
             }} />
         </label>
-        <button type="button" disabled={field.selected || !confirmed || field.text.trim().length < 2}
-          onClick={lookup.search}>Search address</button>
-        <label className={styles.publicLocation}>
-          <input type="checkbox" name="publicLocation" required={required} checked={confirmed}
-            onChange={event => lookup.confirm(event.target.checked)} />
-          {field.selected ? "The selected pin is at a public place." : "I’m searching for a public place."}
-        </label>
+        {layout === "lost-report" && deviceOption}
+        <button className={consent ? styles.findAddress : undefined} type="button" disabled={!canSearch}
+          aria-haspopup={consent ? "dialog" : undefined} onClick={search}>
+          {consent ? "Find Address" : "Search address"}
+        </button>
+        {layout !== "lost-report" && deviceOption}
+        {!consent && (
+          <label className={styles.publicLocation}>
+            <input type="checkbox" name="publicLocation" checked={confirmed}
+              onChange={event => lookup.confirm(event.target.checked)} />
+            {field.selected ? "The selected pin is at a public place." : "I’m searching for a public place."}
+          </label>
+        )}
         {feedback.kind === "results" && (
           <ul ref={results} id={resultsId} className={styles.results} aria-label="Matching addresses">
             {feedback.places.map((place, index) => (
@@ -167,9 +213,52 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, required, idleText
   );
 }
 
-export function PublicPlaceNotice() {
-  return <p className={styles.privacy}>
+export function PublicPlaceNotice({ id }: { id?: string }) {
+  return <p id={id} className={styles.privacy}>
     Address lookup sends your search or confirmed pin to <a href="https://operations.osmfoundation.org/policies/nominatim/">OpenStreetMap Nominatim</a>.
     {" "}Use public places only. Don’t enter a home address or personal information.
   </p>;
+}
+
+export type PublicAddressDialogHandle = { open: (onConfirm: () => void) => boolean };
+
+export function PublicAddressDialog({ ref, onChangeAddress }: {
+  ref: Ref<PublicAddressDialogHandle>;
+  onChangeAddress: () => void;
+}) {
+  const noticeId = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const consentAction = useRef<(() => void) | null>(null);
+
+  useImperativeHandle(ref, () => ({
+    open(onConfirm) {
+      const element = dialog.current;
+      if (!element || element.open) return false;
+      consentAction.current = onConfirm;
+      element.showModal();
+      return true;
+    },
+  }), []);
+
+  function close() {
+    consentAction.current = null;
+    dialog.current?.close();
+  }
+
+  return (
+    <dialog ref={dialog} className="stacked-form public-location-dialog"
+      aria-label="Confirm public address" aria-describedby={noticeId}
+      onCancel={() => { consentAction.current = null; }}>
+      <PublicPlaceNotice id={noticeId} />
+      <button type="button" onClick={() => {
+        const onConfirm = consentAction.current;
+        close();
+        onConfirm?.();
+      }}>I confirm I am using a public address</button>
+      <button type="button" onClick={() => {
+        close();
+        onChangeAddress();
+      }}>I need to change the address</button>
+    </dialog>
+  );
 }
