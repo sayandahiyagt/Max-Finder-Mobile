@@ -8,7 +8,7 @@ Vercel and Supabase; there is no separate geocoder to host for this pilot.
 
 | Limitation | What it means for Max Finder |
 | --- | --- |
-| No autocomplete, periodic, or bulk lookups | In Explore and report forms, search runs only when submitted. Typing, dragging the map, and getting device location do not trigger geocoding. |
+| No autocomplete, periodic, or bulk lookups | In Explore and report forms, lookups run only after an explicit confirmation. Typing, panning the map, and automatically centering on device location do not trigger geocoding. |
 | At most one upstream request per second across the entire app, not per user or server | Search, pin lookup, and spotting verification share a PostgreSQL limit. Results (including no matches) are cached for one hour. Uncached requests can be rejected as busy. Use the public URL in only one hosted Version A environment at a time; separate databases have separate counters. |
 | No personal or confidential input | Ask users to confirm a public place before sending text or pin coordinates. This is a user declaration, not independent detection of private locations. A lost pet report can save its pin without a lookup. A spotting can only publish with a confirmed public pin and a verified address. Map tiles are a separate external request and reveal the approximate area shown. |
 | Reverse lookup returns a nearby mapped address, not proof of an exact street address | Use a street-level label, preserve the submitted pin, and expect gaps in coverage. A missing label or an outage blocks new spottings, but not pin-only lost pet reports. |

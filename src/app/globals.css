@@ -70,7 +70,7 @@ main p { color: var(--muted); }
 }
 
 .page-heading { margin-bottom: 28px; }
-.faq-list { display: grid; gap: 12px; max-width: 850px; }
+.faq-list { display: grid; gap: 12px; }
 .faq-list details, .faq-panel {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -88,11 +88,11 @@ main p { color: var(--muted); }
 }
 .faq-panel { padding: clamp(16px, 3vw, 22px); }
 .faq-panel p:not(.eyebrow), .shelter-contacts a { font-size: 0.9375rem; }
+.shelter-contacts > h2 { font-size: 1.5625rem; }
 .shelter-contacts ul { list-style: none; padding: 0; margin: 12px 0 0; }
 .shelter-contacts li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   column-gap: 20px;
   padding-block: 12px;
@@ -100,6 +100,7 @@ main p { color: var(--muted); }
 }
 .shelter-contacts li:last-child { padding-bottom: 0; }
 .shelter-contacts a { display: inline-flex; min-height: 44px; align-items: center; }
+.shelter-contacts li > a:last-child { justify-self: end; margin-inline-end: 92px; }
 
 .form-page { max-width: 420px; margin-inline: auto; }
 .form-page :is(p > a, .stacked-form > a, .report-actions > a) {
@@ -122,7 +123,6 @@ main p { color: var(--muted); }
 .action-link:hover { color: var(--background); text-decoration: underline; }
 .action-link:active { box-shadow: inset 0 0 0 2px var(--background); }
 .report-page { max-width: 640px; }
-.report-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .report-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .stacked-form {
   display: grid;
@@ -133,6 +133,30 @@ main p { color: var(--muted); }
   border-radius: 10px;
   background: var(--surface);
 }
+.new-report-form { border-color: transparent; }
+.report-step:not([hidden]) { display: grid; gap: 14px; min-width: 0; }
+.report-step > header > h2 { font-size: 1.5625rem; }
+.report-step-progress {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  height: 8px;
+  margin-block-end: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.report-step-progress > span { background: #52665e; }
+.report-step-progress > [data-filled] { background: var(--green); }
+.report-actions > .report-back {
+  border-radius: 8px;
+  padding: 8px 14px;
+  background: #a12b32;
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+.report-back:hover { background: #b3333b; text-decoration: underline; }
 .stacked-form label { display: grid; gap: 4px; font-weight: 700; }
 .stacked-form :is(input, button, select, textarea) {
   min-width: 0;
@@ -208,7 +232,7 @@ a.report-card:active { background: var(--background); }
   place-items: center;
   color: var(--green);
 }
-.photo-crop-dialog, .report-status-dialog {
+.photo-crop-dialog, .report-status-dialog, .public-location-dialog {
   width: min(600px, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
   margin: auto;
@@ -216,9 +240,18 @@ a.report-card:active { background: var(--background); }
   overscroll-behavior: contain;
   color: var(--foreground);
 }
-.photo-crop-dialog:not([open]), .report-status-dialog:not([open]) { display: none; }
-.photo-crop-dialog::backdrop, .report-status-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+:is(.photo-crop-dialog, .report-status-dialog, .public-location-dialog):not([open]) { display: none; }
+:is(.photo-crop-dialog, .report-status-dialog, .public-location-dialog)::backdrop { background: rgb(0 0 0 / 70%); }
+.public-location-dialog { width: min(420px, calc(100% - 24px)); }
+.form-page .public-location-dialog p > a { display: inline; }
+.stacked-form .public-location-dialog button:first-of-type:not(:disabled) {
+  background: var(--green);
+  color: var(--background);
+}
 .stacked-form button.report-secondary:not(:disabled) { background: var(--background); color: var(--foreground); }
+.report-status > h2 { font-size: 1.5625rem; }
+.report-status button.report-delete:not(:disabled) { background: var(--background); color: #ff878d; }
+.report-status button.report-remove-confirm:not(:disabled) { background: #a12b32; color: white; }
 .photo-crop-dialog p { color: var(--muted); }
 .photo-crop-dialog .photo-frame { border-radius: 8px; }
 .photo-crop-dialog .photo-crop-cancel { background: var(--background); color: var(--foreground); }
@@ -271,8 +304,6 @@ a.report-card:active { background: var(--background); }
 
 @media (max-width: 760px) {
   .faq-guidance { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 480px) {
-  .report-fields { grid-template-columns: 1fr; }
+  .shelter-contacts li { grid-template-columns: auto minmax(0, 1fr); }
+  .shelter-contacts li > div { grid-column: 1 / -1; }
 }

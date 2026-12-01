@@ -22,8 +22,7 @@ const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQ
 const databaseTime = async () => (await db.$queryRaw`select clock_timestamp()::timestamptz(3) as now`)[0].now;
 const reunionPhoto = id => `/api/reunions/${id}/photo`;
 
-async function reportWithPhoto(details) {
-  const id = randomUUID();
+async function reportWithPhoto(details, id = randomUUID()) {
   const photoPath = `${details.ownerId}/${id}/fixture.png`;
   const { error } = await photos.upload(photoPath, pixel, { contentType: "image/png" });
   assert.equal(error, null);
@@ -117,9 +116,7 @@ async function checkSpottingMatches(owner, outsider) {
     ([, spottingId]) => spottingId);
 
   try {
-    await db.lostPetReport.create({ data: {
-      id, ownerId: owner.id, ...details, lastSeenAt: new Date("2025-01-01T12:00Z"),
-    } });
+    await reportWithPhoto({ ownerId: owner.id, ...details, lastSeenAt: new Date("2025-01-01T12:00Z") }, id);
     await db.spotting.createMany({ data: spottings });
     const mapKey = randomUUID();
     const guest = await request(`${publicPath}?map=${mapKey}`);
@@ -201,6 +198,9 @@ try {
   const edit = description => request(path, owner.cookie, changes(description));
 
   assert.equal((await request(path, outsider.cookie)).status, 404);
+  assert.equal((await request(path, undefined, changes("Guest edit"))).status, 303);
+  const outsiderEdit = await request(path, outsider.cookie, changes("Wrong owner edit"));
+  assert.match(await outsiderEdit.text(), /no longer available to edit/);
   assert.equal((await status(undefined, "found")).status, 303);
   for (const intent of ["found", "remove", "share"]) {
     assert.match(await (await status(outsider.cookie, intent)).text(), /report changed or is no longer available/i);
@@ -287,6 +287,11 @@ try {
   assert.deepEqual(await current(), removed);
 
   const lost = await db.lostPetReport.create({ data: { ...details, id: randomUUID() } });
+  const withoutPhoto = changes("Legacy report without a photo");
+  withoutPhoto.set("reportId", lost.id);
+  const missingPhoto = await request(editPath(lost.id), owner.cookie, withoutPhoto);
+  assert.match(await missingPhoto.text(), /Add a photo of the lost pet/);
+  assert.deepEqual(await db.lostPetReport.findUniqueOrThrow({ where: { id: lost.id } }), lost);
   const removeLost = await request(editPath(lost.id), owner.cookie, statusFields({ reportId: lost.id, intent: "remove" }));
   assert.equal(removeLost.status, 303);
   const archived = await db.lostPetReport.findUniqueOrThrow({ where: { id: lost.id } });

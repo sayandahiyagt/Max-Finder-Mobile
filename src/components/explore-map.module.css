@@ -14,13 +14,39 @@
 .explore .location { margin: 0; gap: 10px; padding: 14px; }
 .location button:not(:disabled) { background: var(--background); color: var(--foreground); }
 .location p[role="status"]:empty { display: none; }
-.tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
-.tools button, .tools select { width: auto; }
-.tools label { display: flex; align-items: center; gap: 8px; }
 .map { position: relative; isolation: isolate; container-type: inline-size; }
 .map :global(.leaflet-container) { height: clamp(330px, 58vh, 620px); }
 .radius { vector-effect: non-scaling-stroke; }
-.mapFooter, .activity { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
+.radiusControl {
+  position: absolute;
+  z-index: 1000;
+  inset-inline-start: 10px;
+  inset-block-end: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: content-box;
+  /* The previous track filled the search panel inside its padding and border. */
+  inline-size: calc((100% - 30px) / 5);
+  padding: 6px 8px 0;
+  border: 1px solid #698379;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.radiusControl > span { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 8px; }
+.radiusControl > span > span { color: var(--muted); }
+.radiusControl input {
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+.activity { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; list-style: none; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend span { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }

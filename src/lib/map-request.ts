@@ -3,7 +3,12 @@ import { speciesOptions } from "./pet-options.ts";
 
 export const mapActivityTypes = ["all", "lost", "spotted"] as const;
 export const mapTimeRangeDays = [1, 7, 30] as const;
-export const mapRadiusMiles = [1, 5, 10, 25] as const;
+export const minMapRadiusMiles = 1;
+export const maxMapRadiusMiles = 50;
+
+export function isMapRadiusMiles(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= minMapRadiusMiles && value <= maxMapRadiusMiles;
+}
 
 export type MapRequest = {
   bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number };
@@ -11,7 +16,7 @@ export type MapRequest = {
   species: (typeof speciesOptions)[number] | null;
   breed: string;
   timeRangeDays: (typeof mapTimeRangeDays)[number];
-  radius: { center: Coordinates; miles: (typeof mapRadiusMiles)[number] } | null;
+  radius: { center: Coordinates; miles: number } | null;
 };
 
 type Result = { ok: true; value: MapRequest } | { ok: false; error: string };
@@ -45,8 +50,9 @@ export function parseMapRequest(params: URLSearchParams): Result {
   let radius: MapRequest["radius"] = null;
   if (params.has("centerLatitude") || params.has("centerLongitude") || params.has("radiusMiles")) {
     const center = parseCoordinates(decimal(params.get("centerLatitude")), decimal(params.get("centerLongitude")));
-    const miles = mapRadiusMiles.find(value => String(value) === params.get("radiusMiles"));
-    if (!center || !miles) return { ok: false, error: "Invalid radius search." };
+    const radiusText = params.get("radiusMiles");
+    const miles = Number(radiusText);
+    if (!center || !isMapRadiusMiles(miles) || String(miles) !== radiusText) return { ok: false, error: "Invalid radius search." };
     radius = { center, miles };
   }
 

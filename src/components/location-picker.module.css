@@ -20,6 +20,17 @@
   gap: 8px;
 }
 
+.search:is(.spottingSearch, .inlineSearch) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.search.lostReportSearch { grid-template-columns: minmax(0, 1fr) auto auto; }
+.lostReportSearch .findAddress { grid-column: 1 / -1; }
+
+.searchSeparator {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  color: var(--muted);
+}
+
 .search .publicLocation {
   display: flex;
   grid-column: 1 / -1;
@@ -72,4 +83,12 @@
 
 @media (max-width: 480px) {
   .search { grid-template-columns: minmax(0, 1fr); }
+  .search.spottingSearch { grid-template-columns: minmax(0, 1fr) auto; }
+  .spottingSearch .findAddress { padding-inline: 8px; }
+  .spottingSearch :is(.searchSeparator, .useLocation) { grid-column: 1 / -1; }
+  .spottingSearch .searchSeparator { min-height: 0; }
+  .lostReportSearch .useLocation { max-inline-size: 110px; padding: 4px 8px; line-height: 1.2; }
+  .search.inlineSearch { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+  .inlineSearch > label { grid-column: 1 / -1; }
+  .inlineSearch :is(.findAddress, .useLocation) { padding-inline: 8px; line-height: 1.2; }
 }

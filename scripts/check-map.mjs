@@ -168,6 +168,22 @@ try {
   assert.equal(ownerDetail.status, 307);
   assert.equal(new URL(ownerDetail.headers.get("location"), app).pathname, `${detailUrl}/edit`);
 
+  const readOnlyUrl = `${detailUrl}?view=details`;
+  const ownerReadOnly = await get(readOnlyUrl, owner.cookie);
+  assert.equal(ownerReadOnly.status, 200);
+  const ownerReadOnlyHtml = await ownerReadOnly.text();
+  assert.ok(ownerReadOnlyHtml.includes(report.petName));
+  assert.ok(ownerReadOnlyHtml.includes(`href="${detailUrl}/edit"`));
+  assert.doesNotMatch(ownerReadOnlyHtml, /Email owner|Message owner/);
+  const guestReadOnly = await get(readOnlyUrl);
+  assert.equal(guestReadOnly.status, 200);
+  const guestReadOnlyHtml = await guestReadOnly.text();
+  assert.ok(guestReadOnlyHtml.includes(prompt));
+  assert.ok(!guestReadOnlyHtml.includes(report.contactEmail));
+  const viewerReadOnly = await get(readOnlyUrl, viewer.cookie);
+  assert.equal(viewerReadOnly.status, 200);
+  assert.ok(!(await viewerReadOnly.text()).includes(`href="${detailUrl}/edit"`));
+
   await db.lostPetReport.update({ where: { id: report.id }, data: { contactMethod: "in_app", contactEmail: null } });
   const guestInApp = await (await get(detailUrl)).text();
   assert.ok(guestInApp.includes(prompt));
@@ -203,13 +219,14 @@ try {
 
   // North-south distance on a meridian is linear in latitude. Use it to choose exact circle edges.
   const milesPerDegree = 3958.8 * Math.PI / 180;
-  const edges = [1, 5, 10, 25].flatMap(miles => [-1e-8, 0, 1e-8].map(offset => {
+  const radii = [1, 5, 10, 25, 37, 50];
+  const edges = radii.flatMap(miles => [-1e-8, 0, 1e-8].map(offset => {
     const details = { breed: "Radius threshold", latitude: miles / milesPerDegree + offset };
     return { miles, offset, r: makeReport(details), s: makeSpotting(details) };
   }));
   await db.lostPetReport.createMany({ data: edges.map(row => row.r) });
   await db.spotting.createMany({ data: edges.map(row => row.s) });
-  for (const radiusMiles of [1, 5, 10, 25]) {
+  for (const radiusMiles of radii) {
     const expected = edges.filter(row => row.miles < radiusMiles || (row.miles === radiusMiles && row.offset <= 0));
     expectPins(await pins({ ...center, breed: "Radius threshold", radiusMiles }), expected.map(row => row.r), expected.map(row => row.s));
   }

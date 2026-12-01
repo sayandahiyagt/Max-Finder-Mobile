@@ -130,6 +130,9 @@ export async function saveLostReport(mode: "create" | "edit", form: FormData): P
     }
 
     const previousPhoto = existing?.photoPath ?? null;
+    if (!previousPhoto && photo.kind === "none") {
+      return { kind: "error", message: "Add a photo of the lost pet." };
+    }
     const newFraming = photo.kind === "image" ? framing ?? centeredPhotoFraming : previousPhoto ? framing : undefined;
     const framingData = newFraming ? storePhotoFraming(newFraming) : {};
     if (mode === "edit" && newFraming && form.get("photoVersion") !== photoVersion(previousPhoto)) return changed;

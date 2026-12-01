@@ -32,19 +32,19 @@ export function LostReportStatus({ id, found, reunionShared }: {
   }, [consent.kind]);
 
   return (
-    <section className="stacked-form" aria-labelledby={heading}>
+    <section className="stacked-form report-status" aria-labelledby={heading}>
       <h2 id={heading} ref={statusHeading} tabIndex={-1}>Report status</h2>
       {isFound ? <p role="status">{shared ? "Marked found. Sharing on Explore approved." : "Marked found."}</p> : (
         <form action={markFound}>
           <input type="hidden" name="reportId" value={id} />
           <input type="hidden" name="intent" value="found" />
-          <p>Status changes use the saved report. They don’t save any edits above.</p>
+          <p>Status changes use the last saved version of this report.</p>
           <button type="submit" disabled={marking || removing}>{marking ? "Marking found…" : "Mark found"}</button>
           {mark.kind === "error" && <p className="form-error" role="alert">{mark.message}</p>}
         </form>
       )}
-      <button className="report-secondary" type="button" disabled={marking || sharing || removing}
-        onClick={() => removeDialog.current?.showModal()}>Remove report</button>
+      <button className="report-delete" type="button" disabled={marking || sharing || removing}
+        onClick={() => removeDialog.current?.showModal()}>Delete Report</button>
       <dialog className="stacked-form report-status-dialog" ref={reunionDialog} aria-labelledby={reunionHeading}
         onClose={() => statusHeading.current?.focus()} onCancel={event => { if (sharing) event.preventDefault(); }}>
         <h2 id={reunionHeading}>Share your reunion on Explore?</h2>
@@ -67,7 +67,7 @@ export function LostReportStatus({ id, found, reunionShared }: {
           <input type="hidden" name="intent" value="remove" />
           <button className="report-secondary" type="button" disabled={removing}
             onClick={() => removeDialog.current?.close()}>Cancel</button>
-          <button type="submit" disabled={removing}>{removing ? "Removing…" : "Remove report"}</button>
+          <button className="report-remove-confirm" type="submit" disabled={removing}>{removing ? "Removing…" : "Remove Report"}</button>
         </form>
         {removal.kind === "error" && <p className="form-error" role="alert">{removal.message}</p>}
       </dialog>

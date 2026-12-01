@@ -61,24 +61,28 @@ database availability without returning connection details.
 
 ### Submit a lost pet report
 
-Sign in and choose **Report lost pet** on Explore. Pick the pet’s last-seen
-location with the map or address search. A selected pin works without an
-address when the geocoder is unavailable. Photos are optional and support
-JPEG, PNG, and WebP up to 4 MB. Email contact requires a report email;
-in-app contact does not store one. **Cancel** returns to Explore without
-saving anything.
+Sign in and choose **Report lost pet** on Explore. In **Pet Details**, add a
+JPEG, PNG, or WebP photo up to 4 MB. Estimated weight and description are
+optional. In **Last Seen**, choose the date, time, and location. Placing or
+moving a pin opens the public-address confirmation. A selected map pin works
+without an address when the geocoder is unavailable. In **Contact**, choose
+**Email** to provide a contact email, then submit to open the report details.
+**Next Step** and **Previous Step** keep your entries during the form.
+**Return Home** takes you to Explore without saving.
 
 ### Edit your reports
 
 Open **Account** and choose a card under **Your lost pet reports**. Edit the
-saved details, last-seen date and location, or contact method. Select a new
-photo to replace the current one, or leave the file field empty to keep it.
+saved details, last-seen date and location, or contact method. The saved
+photo already satisfies the photo requirement. After choosing a replacement,
+use **Keep original image** to return to the saved photo. Older reports
+without a saved photo need one before you can save edits.
 New photos start centered. Click the photo preview to open the crop
 editor, then zoom and drag to choose what appears in the 16:9 frame.
 **Apply crop** updates the preview. The Account card shows that crop
 after you save the report, and the original file stays unchanged.
 
-At the bottom of the edit page, **Mark found** records when the pet was
+At the top of the edit page, **Mark found** records when the pet was
 marked found and replaces the edit form with the pet’s name, photo (if one
 was saved), and status. Found reports can no longer be edited. The separate
 Explore sharing prompt is optional. Choose
@@ -86,9 +90,9 @@ Explore sharing prompt is optional. Choose
 to feature it. **Share on Explore** adds the saved photo and pet details to
 **Reunited pets** below the map. Contact fields stay private. Swipe or focus the
 carousel and use the arrow keys to see more cards.
-**Remove report** keeps the report and photo in your Account history but
-removes it from Explore and prevents further edits. Neither action saves
-unsaved edits in the form.
+**Delete Report** on the edit and found pages removes the report from
+Explore and keeps it in Account history. Status changes use the last saved
+version of the report.
 With the local app running, `npm run test:report-status` checks owner-only
 transitions, reunion visibility, stale edits, and match ranking on saved
 reports using temporary local fixtures.
@@ -126,8 +130,9 @@ and [later considerations](docs/later-considerations.md) before enabling it.
 Choose **Report spotting** on Explore without signing in. Add a photo
 using the same formats, size limit, and crop editor as a lost pet report.
 Choose a species, set the observation time, and select a pin explicitly.
+Placing or moving a pin opens the public-address confirmation.
 A successful submission opens a public page with the photo and observation.
-Failed submissions keep the details and ask you to select the photo again.
+Failed submissions keep the details, selected photo, and crop.
 
 Unlike a lost pet report, publishing a spotting requires a confirmed public
 pin and a verified address. The server checks the exact coordinates through
@@ -146,13 +151,12 @@ Storage verifies the signature. Never expose either credential to the browser.
 ### Browse Explore
 
 Explore starts with a one-mile radius around your device when permitted,
-or around New York City otherwise. Search for a public place, click the
-map, drag the green search pin, or use **Search at map center** to move
-the radius. This does not change any saved report. To fill in the address
-of a device location, confirm it’s a public place and choose **Look up
-pin address**. Device location itself never triggers a geocoder request.
+or around New York City otherwise. Use the radius slider to choose from
+1 to 50 miles. Select **Find Address** or **Use current location**, click
+the map, or drag the green search pin. Confirm that the location is public
+before looking up its address. These controls move the Explore search.
 
-Use **Advanced filters** below the map to combine activity, time, species,
+Use **Advanced filters** above the map to combine activity, time, species,
 and breed. Hover over, focus, or tap a pin to show its preview on the map.
 Press Enter on a focused pin to reach its detail link.
 
@@ -209,7 +213,7 @@ longitude means the viewport crosses the antimeridian.
 - `timeRangeDays`: `1`, `7`, or `30` (default). Uses the last-seen or
   observation time, not the time the record was created.
 - `centerLatitude`, `centerLongitude`, and `radiusMiles` are optional as
-  a group. Choose `1`, `5`, `10`, or `25` miles. Results must be within
+  a group. Choose a whole number from `1` to `50` miles. Results must be within
   both the viewport and the radius when supplied.
 
 The response contains `reports` and `spottings`, with pin coordinates

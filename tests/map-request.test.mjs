@@ -24,7 +24,7 @@ test("parses the filters together and accepts each supported distance and time",
       radius: { center: { latitude: 40.71, longitude: -74 }, miles: 5 },
     },
   });
-  for (const miles of [1, 5, 10, 25]) {
+  for (let miles = 1; miles <= 50; miles++) {
     for (const days of [1, 7, 30]) {
       const result = parse({ ...center, radiusMiles: String(miles), timeRangeDays: String(days) });
       assert.equal(result.ok, true);
@@ -43,7 +43,9 @@ test("rejects malformed bounds, filters, and incomplete radius searches", () => 
     { timeRangeDays: "0" }, { timeRangeDays: "31" }, { timeRangeDays: "any" }, { timeRangeDays: "" },
     { centerLatitude: "40.7", radiusMiles: "5" }, { centerLatitude: "40.7", centerLongitude: "-74" },
     { centerLatitude: "91", centerLongitude: "-74", radiusMiles: "5" },
-    { centerLatitude: "40.7", centerLongitude: "-74", radiusMiles: "3" }, { radiusMiles: "1" },
+    ...["0", "51", "3.5", "1e1", " 5 ", ""].map(radiusMiles => ({
+      centerLatitude: "40.7", centerLongitude: "-74", radiusMiles,
+    })), { radiusMiles: "1" },
   ]) assert.equal(parse(value).ok, false, JSON.stringify(value));
 
   const duplicates = new URLSearchParams(viewport);

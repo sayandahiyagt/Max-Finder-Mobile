@@ -1,27 +1,35 @@
+import Link from "next/link";
+
 export const metadata = { title: "FAQ" };
 
 const questions = [
   [
-    "What should I do if my pet goes missing?",
-    "Create a lost-pet report with a clear photo, the last-seen time and an approximate location. Visit local shelters and share the report with trusted neighbors.",
+    "My pet has gone missing - what can I do?",
+    <>
+      <Link href="/lost-pets/new">Create a lost-pet report</Link> with a clear photo, the last-seen time, and an approximate location.
+      Visit local shelters and share the report with trusted neighbors.
+    </>,
   ],
   [
-    "How do I submit a spotting?",
-    "Use Report spotting to publish an anonymous sighting. Include the time, map location, one image, and any details that could help an owner recognize the pet.",
+    "I saw a lost pet somewhere - what should I do?",
+    <>
+      Report a spotting with the <Link href="/spottings/new">Report a Spotting form</Link>, including the time of the spotting,
+      location, a photo, and any additional details that could help an owner recognize the pet.
+    </>,
   ],
   [
-    "How do I contact a pet owner?",
-    "Sign in and open an active lost-pet report to see the owner's chosen contact method. If they accept in-app messages, choose Message owner. Messages stay private between you and the owner.",
+    "I have information about a lost pet post - how do I contact the owner?",
+    "If you have information that may help an owner find their lost pet, contact the owner via their report's chosen contact method. If they accept in-app messages, you can message them directly in Max Finder, where your messages will stay private.",
   ],
   [
-    "What should I do if I find a stray animal?",
-    "Keep a safe distance, provide water if appropriate, and contact a local shelter or animal hospital. Never put yourself or the animal at risk.",
+    "I found a stray animal that isn't a pet - what are my options?",
+    "Keep a safe distance and contact a local shelter or animal hospital. Never put yourself or the animal at risk.",
   ],
   [
     "How can I improve the chances of finding my pet?",
     "Use a recent photo, check your contact details, search at different times of day, and ask neighbors to watch for movement.",
   ],
-];
+] as const;
 
 const atlantaShelters = [
   [
@@ -48,12 +56,7 @@ export default function FAQPage() {
   return (
     <>
       <header className="page-heading">
-        <p className="eyebrow">Help center</p>
-        <h1>Helpful answers</h1>
-        <p>
-          Practical guidance for reporting, spotting, and safely reuniting pets.
-          Reporting, spotting, and owner contact are not available here yet.
-        </p>
+        <h1>Frequently Asked Questions</h1>
       </header>
       <section className="faq-list" aria-label="Frequently asked questions">
         {questions.map(([question, answer]) => (
@@ -78,7 +81,6 @@ export default function FAQPage() {
         </article>
       </section>
       <section className="faq-panel shelter-contacts" aria-labelledby="shelter-heading">
-        <p className="eyebrow">Atlanta-area resources</p>
         <h2 id="shelter-heading">Local shelter contacts</h2>
         <p>Call ahead to confirm hours and intake policies. For stray animals, contact the county shelter serving the animal&apos;s location.</p>
         <ul>
@@ -87,8 +89,8 @@ export default function FAQPage() {
               <div>
                 <h3>{name}</h3>
                 <p>{address}</p>
-                <a href={`tel:${phone.replaceAll("-", "")}`}>{phone}</a>
               </div>
+              <a href={`tel:${phone.replaceAll("-", "")}`}>{phone}</a>
               <a href={website} aria-label={`Visit ${name} website`}>Visit website</a>
             </li>
           ))}

@@ -1,6 +1,6 @@
 import { readRecordId } from "./form-data.ts";
 import { parseCoordinates, type Coordinates } from "./location.ts";
-import { mapActivityTypes, mapRadiusMiles, mapTimeRangeDays, type MapRequest } from "./map-request.ts";
+import { isMapRadiusMiles, mapActivityTypes, mapTimeRangeDays, type MapRequest } from "./map-request.ts";
 import { readSpecies } from "./pet-options.ts";
 
 type MapActivity = Exclude<MapRequest["activityType"], "all">;
@@ -9,7 +9,7 @@ export type MapCamera = { center: Coordinates; zoom: number };
 export type ExploreSnapshot = {
   center: Coordinates;
   field: { text: string; selected: boolean };
-  miles: (typeof mapRadiusMiles)[number];
+  miles: number;
   filters: ExploreFilters;
   camera: MapCamera;
 };
@@ -46,8 +46,7 @@ export function readExplore(key: string | null): ExploreSnapshot | null {
     if (!isRecord(saved) || saved.key !== key || !isRecord(saved.view)) return null;
     const { center, field, miles, filters, camera } = saved.view;
     const searchCenter = point(center);
-    const radius = mapRadiusMiles.find(value => value === miles);
-    if (!searchCenter || !radius || !isRecord(field) || typeof field.text !== "string" ||
+    if (!searchCenter || !isMapRadiusMiles(miles) || !isRecord(field) || typeof field.text !== "string" ||
       field.text.length > 255 || typeof field.selected !== "boolean" || !isRecord(filters) || !isRecord(camera)) return null;
     const activityType = mapActivityTypes.find(value => value === filters.activityType);
     const timeRangeDays = mapTimeRangeDays.find(value => value === filters.timeRangeDays);
@@ -59,7 +58,7 @@ export function readExplore(key: string | null): ExploreSnapshot | null {
       breed.length > 100 || breed.includes("\0") || !viewCenter || typeof zoom !== "number" ||
       !Number.isFinite(zoom) || zoom < 0 || zoom > 19) return null;
     return {
-      center: searchCenter, field: { text: field.text, selected: field.selected }, miles: radius,
+      center: searchCenter, field: { text: field.text, selected: field.selected }, miles,
       filters: { activityType, timeRangeDays, species, breed },
       camera: { center: viewCenter, zoom },
     };

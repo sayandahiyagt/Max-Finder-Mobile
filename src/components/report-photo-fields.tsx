@@ -6,12 +6,13 @@ import { reportPhotoMaxBytes, reportPhotoTypes } from "../lib/report-photo";
 import { PhotoCropDialog } from "./photo-crop-dialog";
 import { PhotoFrame } from "./photo-frame";
 
-export function ReportPhotoFields({ saved, required, pending, onError }: {
+export function ReportPhotoFields({ saved, variant, pending, onError }: {
   saved?: { src: string; framing: PhotoFraming };
-  required?: boolean;
+  variant: "spotting" | "lost-report";
   pending: boolean;
   onError: (message: string) => void;
 }) {
+  const requiresUpload = !saved;
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [framing, setFraming] = useState(saved?.framing ?? centeredPhotoFraming);
@@ -27,29 +28,29 @@ export function ReportPhotoFields({ saved, required, pending, onError }: {
   const changed = selectedUrl || (
     saved && (framing.x !== saved.framing.x || framing.y !== saved.framing.y || framing.zoom !== saved.framing.zoom)
   );
+  const preview = src && (
+    <figure className="report-current-photo">
+      {variant !== "spotting" && <figcaption>{selectedUrl ? "Photo preview" : "Current photo"}</figcaption>}
+      <button className="photo-preview-button" type="button" aria-haspopup="dialog" disabled={pending}
+        onClick={event => {
+          event.currentTarget.focus();
+          setEditing(true);
+        }}
+      >
+        <PhotoFrame src={src} framing={visibleFraming} eager />
+        <span>Crop photo</span>
+      </button>
+      {editing && <PhotoCropDialog src={src} framing={visibleFraming} onDismiss={() => setEditing(false)}
+        onApply={next => {
+          if (selectedUrl) setSelection({ src: selectedUrl, framing: next });
+          else setFraming(next);
+        }}
+      />}
+    </figure>
+  );
 
   return (
     <>
-      {src && (
-        <figure className="report-current-photo">
-          <figcaption>{selectedUrl ? "Photo preview" : "Current photo"}</figcaption>
-          <button className="photo-preview-button" type="button" aria-haspopup="dialog" disabled={pending}
-            onClick={event => {
-              event.currentTarget.focus();
-              setEditing(true);
-            }}
-          >
-            <PhotoFrame src={src} framing={visibleFraming} eager />
-            <span>Crop photo</span>
-          </button>
-          {editing && <PhotoCropDialog src={src} framing={visibleFraming} onDismiss={() => setEditing(false)}
-            onApply={next => {
-              if (selectedUrl) setSelection({ src: selectedUrl, framing: next });
-              else setFraming(next);
-            }}
-          />}
-        </figure>
-      )}
       {changed && (
         <>
           <input type="hidden" name="photoPositionX" value={visibleFraming.x} />
@@ -58,23 +59,29 @@ export function ReportPhotoFields({ saved, required, pending, onError }: {
         </>
       )}
       <label>
-        {saved ? "Replacement photo (optional)" : required ? "Photo (required)" : "Photo (optional)"}
-        <input ref={input} name="photo" type="file" accept={reportPhotoTypes} aria-describedby={hintId} required={required} disabled={pending} onChange={event => {
+        Photo*
+        <input ref={input} name="photo" type="file" accept={reportPhotoTypes} aria-describedby={hintId} required={requiresUpload} disabled={pending} onChange={event => {
           const file = event.currentTarget.files?.[0];
           const tooLarge = file && file.size > reportPhotoMaxBytes;
-          if (required && tooLarge) event.currentTarget.value = "";
-          setSelection(file && !(required && tooLarge)
+          if (requiresUpload && tooLarge) event.currentTarget.value = "";
+          setSelection(file && !(requiresUpload && tooLarge)
             ? { src: tooLarge ? null : URL.createObjectURL(file), framing: centeredPhotoFraming }
             : null);
           onError(tooLarge ? "Choose a photo up to 4 MB." : "");
         }} />
       </label>
-      <p id={hintId}>JPEG, PNG, or WebP, up to 4 MB.</p>
-      {selection && <button type="button" disabled={pending} onClick={() => {
-        if (input.current) input.current.value = "";
+      <p id={hintId}>JPEG, PNG, or WebP, up to 4 MB.
+        {saved && !selection && " Your saved photo will be used unless you choose a replacement."}
+      </p>
+      {preview}
+      {saved && selection && <button className="report-secondary" type="button" disabled={pending} onClick={() => {
+        if (input.current) {
+          input.current.value = "";
+          input.current.focus();
+        }
         setSelection(null);
         onError("");
-      }}>Remove selected photo</button>}
+      }}>Keep original image</button>}
     </>
   );
 }
