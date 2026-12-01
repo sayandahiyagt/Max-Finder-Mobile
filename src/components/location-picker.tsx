@@ -74,8 +74,14 @@ export function LocationPicker({ initialLocation, layout, selectionRef, visible 
 
   function placePin(point: Coordinates) {
     const place = { ...point, label: "" };
-    if (layout && !confirmPublicPin(() => reversePin(place, true))) return;
-    choose(place);
+    if (!layout) {
+      choose(place);
+      return;
+    }
+    confirmPublicPin(() => {
+      choose(place, true);
+      reversePin(place, true);
+    });
   }
 
   function confirmPublicPin(onConfirm: () => void) {
