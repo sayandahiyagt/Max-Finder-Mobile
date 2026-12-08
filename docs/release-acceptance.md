@@ -19,7 +19,7 @@ accounts, reports, Spottings, and media were removed after the run.
 
 ## Reproduce the local run
 
-Use the [local setup](../README.md#start-locally) and Node 24. Use a configured
+Use the [local setup](installation-guide.md#install-and-run-locally) and Node 24. Use a configured
 local geocoder with coverage for the test locations. Run `npm run lint`,
 `npm run lint:boundaries`, `npm run typecheck`, `npm test`, `npm run db:validate`,
 and `npm run build`.
@@ -117,7 +117,8 @@ Production was not changed.
 The team also approved the public Nominatim Preview pilot described above.
 The explicit opt-in is covered by tests. Development Storage rejected the
 modern server key with `Invalid Compact JWS`; the matching legacy service-role
-JWT worked. The server-only compatibility setting is documented in the README.
+JWT worked. The server-only compatibility setting is documented in the
+[installation guide](installation-guide.md#deploy-on-vercel).
 
 The source based on `091a451` plus the local Preview changes passed lint, type
 checking, all 46 unit tests, Prisma validation, and the build under Node 24.
