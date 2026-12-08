@@ -1,37 +1,52 @@
 # Max Finder Mobile installation guide
 
-For Version 1.0 (Version A). See the [README](../README.md) for features and [release notes](release-notes.md) for open issues.
+For Version 1.0. See the [README](../README.md) for what the app does and the [release notes](release-notes.md) for known issues.
 
-If your team has already given you access to a hosted installation, open its URL in a browser. You do not need to install anything. This guide is for running your own local copy or setting up a hosted deployment.
+## Use Max Finder in your browser
 
-## Prerequisites
+If the project team gives you a website link, open it in your browser. You do not need an app-store download, Node.js, or Docker. You can browse **Explore** and read the **FAQ** without a Max Finder account. To publish a lost pet report or contact an owner, create an account and open the confirmation email in the same browser. If the site uses the default mail service, only the project team can receive confirmation emails. Ask the team about access if you don't receive one.
 
-| Requirement | What to install or check |
+If you were not given a website link, use the [local installation steps](#install-and-run-locally) to run Max Finder on your computer. If you want to provide a website other people can visit, ask a technical maintainer to follow [Deploy on Vercel](#deploy-on-vercel).
+
+## Prerequisites for a local install
+
+| You need | What to install or check |
 | --- | --- |
-| Computer and container runtime | Use a Mac with virtualization enabled and [Colima](https://github.com/abiosoft/colima) plus the [Docker CLI](https://docs.docker.com/reference/cli/docker/), or a Windows PC that meets the [Docker Desktop requirements](https://docs.docker.com/desktop/setup/install/windows-install/) and can run Linux containers. On Windows, use a drive that supports Windows file permissions, such as NTFS. The local setup script selects one of these two Docker contexts; other runtimes are not covered by this guide. |
-| Node.js and npm | Install [Node.js 24](https://nodejs.org/en/download) with npm. `node --version` should report `v24.x`. Use Node 24 for both local builds and Vercel. |
-| Source access | Use [Git](https://git-scm.com/downloads) to clone the repository, or download its ZIP from GitHub. |
-| Browser and network | Use a current browser. Internet access is needed for the first npm install, Docker images, and OpenStreetMap tiles. Location permission is optional. Docker needs enough disk space and memory for the [local Supabase stack](https://supabase.com/docs/guides/local-development). |
-| Geocoder for all features | To test address search and publish Spottings locally, have a [Nominatim-compatible service](#enable-address-lookup-and-spotting-publication) available. You can browse the app, create an account, and submit a pin-only lost report without it. |
+| A supported Mac or Windows PC | On Mac, use an Apple silicon or Intel Mac that can run [Colima](https://github.com/abiosoft/colima) with the [Docker CLI](https://docs.docker.com/reference/cli/docker/). On Windows, use a PC that meets the [Docker Desktop requirements](https://docs.docker.com/desktop/setup/install/windows-install/), including hardware virtualization and at least 8 GB of RAM. Use a local drive that supports Windows file permissions, such as NTFS. Leave room for the app files, dependencies, and [local database and container images](https://supabase.com/docs/guides/local-development). |
+| Node.js and npm | Install [Node.js 24](https://nodejs.org/en/download) for your operating system. The installer includes npm, which downloads the app's libraries. |
+| Git or a ZIP download | [Git](https://git-scm.com/downloads) is optional if you download the ZIP in the next section. |
+| A current browser and internet access | Internet access is needed to download the code, libraries, and database images, and to load map images from OpenStreetMap. You can deny location permission and move the map yourself. |
+| An address lookup service, if you need it | A [Nominatim-compatible service](#enable-address-lookup-and-spotting-publication) is required for address search and publishing Spottings. You can browse, register, and submit a lost report using only a pin without setting up that service. |
 
-`npm ci` installs Next.js, React, Prisma, the Supabase SDK and CLI, Leaflet, and the remaining lockfile dependencies. It generates the Prisma client. Do not install these packages or PostgreSQL separately.
+Open **Terminal** in Applications → Utilities on Mac, or **PowerShell** from the Start menu on Windows. Paste each command one line at a time and press Enter. Check Node.js and npm before continuing:
+
+```sh
+node --version
+npm --version
+```
+
+The Node.js version should start with `v24.` and npm should print a version number.
 
 ## Install and run locally
 
 ### 1. Download the source
 
+**ZIP download:** Open the [Version 1.0 source on GitHub](https://github.com/sayandahiyagt/Max-Finder-Mobile/tree/docs/customer-delivery). Choose **Code → Download ZIP** and extract the archive. Open a terminal in the extracted folder that contains `package.json`. For example, type `cd ` in your terminal, drag the folder into the window to insert its path, and press Enter. If you type the path yourself, put quotes around it if it has spaces.
+
+**Git:** Open a terminal in the folder where you want to keep the source, then run:
+
 ```sh
-git clone https://github.com/sayandahiyagt/Max-Finder-Mobile.git
+git clone --branch docs/customer-delivery https://github.com/sayandahiyagt/Max-Finder-Mobile.git
 cd Max-Finder-Mobile
 ```
 
-You can also open the [GitHub repository](https://github.com/sayandahiyagt/Max-Finder-Mobile), choose **Code → Download ZIP**, extract it, and open a terminal in the folder that contains `package.json`. The checkout is the installation directory. No system-wide copy or binary is needed.
-
-Use a fresh checkout if you ran the earlier reference app. Do not reuse its `.env.local` or database. If you need to keep an old `.env.local`, store it in a private location outside the new checkout.
+The folder containing `package.json` is where you install and run Max Finder. In this guide, it's called the project folder. Use a folder you can write to, such as one under Documents. You don't need to copy files into Applications or Program Files.
 
 ### 2. Start Docker
 
-On macOS, install [Homebrew](https://brew.sh/) if you do not already have it, then run:
+The app uses a local database to save test accounts, reports, and photos. Docker runs that database on your computer.
+
+**On Mac:** Install [Homebrew](https://brew.sh/) if you don't already have it. Follow its terminal setup instructions, then run:
 
 ```sh
 brew install colima docker
@@ -39,35 +54,46 @@ colima start --profile maxfinder-local
 docker --context colima-maxfinder-local info
 ```
 
-On Windows, start Docker Desktop in Linux container mode. Wait for the engine to start and check it from PowerShell:
+**On Windows:** Install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/), open it, and make sure it's using Linux containers. Wait until Docker Desktop says the engine is running. Check it from PowerShell:
 
 ```powershell
 docker --context desktop-linux info
 ```
 
-Use a local terminal without a `DOCKER_HOST` or Vercel environment override. The setup script chooses the context above regardless of the default Docker context.
+The `docker ... info` command should print server information. If it reports a connection error, wait for Colima or Docker Desktop to finish starting and try again. Use a terminal on your computer, not a cloud shell.
 
-### 3. Install dependencies and start the app
+### 3. Install the libraries and set up the local database
 
-From the repository root:
+In the project folder, run:
 
 ```sh
 npm ci
 npm run db:start
+```
+
+`npm ci` installs the app's libraries in `node_modules/`. They include Next.js, React, Prisma, Supabase, and Leaflet. You don't need to install them one by one or install PostgreSQL separately.
+
+`npm run db:start` starts Supabase on your computer, sets up the database and photo storage, and creates a settings file called `.env.local` in the project folder. The first start can take longer while Docker downloads its images. Wait for the message that Supabase is ready. Keep `.env.local` private. The database starts without sample accounts or reports.
+
+### 4. Run Max Finder and confirm a test account
+
+In the same terminal, run:
+
+```sh
 npm run dev
 ```
 
-`db:start` runs the local Supabase services and applies the app's SQL migrations. It creates the private photo buckets and writes local credentials to an ignored `.env.local`, which it refuses to overwrite if the settings do not match. It does not seed accounts or reports. Do not commit or share `.env.local`.
+Leave that terminal open and visit [Max Finder](http://127.0.0.1:3041). You should see **Explore**. This address opens the app on your computer only.
 
-Open [Max Finder](http://127.0.0.1:3041). Use a test email to sign up, then open the [local mail inbox](http://127.0.0.1:55324). Follow the confirmation link in the same browser where you signed up. Use `127.0.0.1` throughout, not `localhost`.
+To try signing in, use a test email address to sign up. Open the [local mail inbox](http://127.0.0.1:55324) in the same browser, open the confirmation email, and follow its link. The message goes to the local inbox, not to your real email account. Use `127.0.0.1` throughout, not `localhost`.
 
-In a second terminal at the repository root, run:
+To check the installation, open a second terminal in the project folder and run:
 
 ```sh
 npm run smoke:local
 ```
 
-The smoke check exercises the app, database, Auth, and Storage. If you stop the app with Ctrl+C, Supabase keeps running until you run `npm run db:stop`. To restart the installation, run `npm run db:start` and `npm run dev` again.
+This checks that the app, database, sign-in service, and photo storage can be reached. When you're done, press Ctrl+C in the first terminal to stop the app. To stop the database too, run `npm run db:stop` in the project folder. To use the app again, start Docker, run `npm run db:start` and then `npm run dev`, and reopen the same browser address.
 
 | Local service | Address |
 | --- | --- |
@@ -78,39 +104,34 @@ The smoke check exercises the app, database, Auth, and Storage. If you stop the 
 
 ### Enable address lookup and Spotting publication
 
-Ask the maintainer for an approved HTTPS Nominatim-compatible service, or use a service on `127.0.0.1` with known test addresses. To operate your own provider, see the [Nominatim installation guide](https://nominatim.org/release-docs/latest/admin/Installation/). The geocoder is separate from the app and the map tiles.
+Address lookup needs a separate service that connects map pins to street addresses. Ask the maintainer for an approved HTTPS Nominatim-compatible service. A maintainer can also run a test service on `127.0.0.1` with known test addresses or operate a provider using the [Nominatim installation guide](https://nominatim.org/release-docs/latest/admin/Installation/).
 
-Add `GEOCODING_URL` to `.env.local` after running `npm run db:start`. Set it to the provider's origin, not a `/search` or `/reverse` endpoint. For example, if you are running a local fixture on port `8080`:
+After running `npm run db:start`, open `.env.local` in a plain-text editor. On macOS, press Command+Shift+Period in Finder to show hidden files if needed. Add `GEOCODING_URL` on a new line. Use the service's base address, without `/search` or `/reverse`. This example only works if a test service is already running on port `8080`:
 
 ```dotenv
 GEOCODING_URL=http://127.0.0.1:8080
 ```
 
-Restart the app after changing `.env.local`. Search for a public landmark and try publishing a test Spotting. The public `nominatim.openstreetmap.org` endpoint is not enabled for local development. See the [pilot limits](later-considerations.md#public-nominatim-is-for-the-version-a-pilot) before choosing a hosted provider.
+Save the file and restart the app. Search for a public landmark and try publishing a test Spotting. The public `nominatim.openstreetmap.org` service cannot be used for a local installation. See the [pilot limits](later-considerations.md#public-nominatim-pilot) before choosing a hosted provider.
 
-### Build and run the production configuration locally
+## Build and run from source
 
-Stop `npm run dev` first. Keep local Supabase running and run these commands from the repository root:
+You can use `npm run dev` without making a build. To run the same kind of optimized build used for hosting, stop the app with Ctrl+C but leave Docker and the local database running. In the project folder, run:
 
 ```sh
-npm run lint
-npm run lint:boundaries
-npm run db:validate
-npm run typecheck
-npm test
 npm run build
 npm start
 ```
 
-`npm run build` writes `.next/` inside the checkout. `npm start` serves that build at [127.0.0.1:3041](http://127.0.0.1:3041). Keep the checkout, installed dependencies, and local settings in place. The build is not a standalone executable and still needs Supabase.
+`npm run build` puts the built website in `.next/` inside the project folder. There is no separate installer or executable to copy. Keep the project folder, `node_modules/`, `.env.local`, and `.next/` in place. To run the built app again later, start Docker and the database, run `npm start` from the same folder, and open [Max Finder](http://127.0.0.1:3041). If you change the source, run `npm run build` again before starting it.
 
-Run `npm run smoke:local` in another terminal. Maintainers can run `npm run test:map`, `npm run test:report-status`, and `npm run test:messages` against their own local stack and repeat the [acceptance journey](release-acceptance.md#reproduce-the-local-run). Do not point these checks at a hosted database.
+Run `npm run smoke:local` in a second terminal to check the built app. The [maintainer acceptance checklist](release-acceptance.md#reproduce-the-local-run) lists the additional tests to run before hosting.
 
 ## Deploy on Vercel
 
-This section is for the maintainer of the customer's hosted installation. For ordinary use, open the hosted URL provided by that maintainer. The [historical Preview handoff](release-acceptance.md#hosted-preview-result) is not approval to deploy or migrate Production.
+This section is for technical maintainers. **Preview** is a restricted test website. **Production** is the live website. Use a separate database for each and finish the [maintainer acceptance checks](release-acceptance.md#vercel-preview-gate) before approving the live site.
 
-1. Create distinct [Supabase](https://supabase.com/dashboard/projects) projects for Preview and Production. For a fresh project, use the [Supabase CLI migration workflow](https://supabase.com/docs/guides/deployment/database-migrations) from the repository root. After `npm ci`, run `npx supabase login` and `npx supabase link --project-ref <project-ref>` for the intended project. Check `npx supabase migration list --linked` and review `npx supabase db push --linked --dry-run`. Once that project and its migration plan are approved, `npx supabase db push --linked` applies the SQL in [`supabase/migrations`](../supabase/migrations). Do not use Prisma Migrate, apply the local seed to hosted environments, or apply these migrations over the reference schema.
+1. Create distinct [Supabase](https://supabase.com/dashboard/projects) projects for Preview and Production. For a fresh project, use the [Supabase CLI migration workflow](https://supabase.com/docs/guides/deployment/database-migrations) from the project folder. After `npm ci`, run `npx supabase login` and `npx supabase link --project-ref <project-ref>` for the intended project. Replace `<project-ref>` with the project reference in the Supabase dashboard. Check `npx supabase migration list --linked` and review `npx supabase db push --linked --dry-run`. Once that project and its migration plan are approved, `npx supabase db push --linked` applies the SQL in [`supabase/migrations`](../supabase/migrations). Do not use Prisma Migrate or load local test data into either hosted project. For a database with existing user data, back it up and approve a migration and rollback plan before applying any changes.
 2. [Import the GitHub repository into Vercel](https://vercel.com/docs/git/vercel-for-github). Use the repository root, the Next.js framework preset, Node 24, `npm ci` to install and `npm run build` to build. Enable Vercel's system environment variables so the app receives `VERCEL_ENV`. Configure [environment variables](https://vercel.com/docs/environment-variables) separately for Preview and Production. Vercel Development is not supported.
 3. Set the variables below using values from the matching Supabase project. [`.env.example`](../.env.example) lists the variable names without values.
 
@@ -130,10 +151,11 @@ This section is for the maintainer of the customer's hosted installation. For or
 
 | Problem | What to check |
 | --- | --- |
-| `npm ci` fails or the build cannot find Node APIs | Run `node --version`. Use Node 24 and run `npm ci` from the folder with `package-lock.json`. Check network access to the npm registry and dependency download hosts. |
-| `db:start` cannot reach Docker | Start Colima with the `maxfinder-local` profile or Docker Desktop with Linux containers. Verify the named context above works. Unset `DOCKER_HOST` and Vercel environment overrides in the local terminal. |
-| A local port is already in use | Check for another process or another Supabase stack using `3041`, `55321`, `55322`, or `55324`. Stop only the conflicting service you control. Do not reset an unrelated database. If an older Version A stack is still running with stale Auth settings, stop it with `npm run db:stop` and start it again. |
-| `.env.local` is rejected | Verify that this checkout targets Version A's local stack. Keep mismatched settings in a private backup, then let `db:start` create a new file. On macOS, restrict access to your account (`chmod 600 .env.local`). On Windows, use NTFS and ensure the file is not shared with other users. |
+| `node` or `npm` is not recognized | Install Node.js 24, close and reopen the terminal, and run `node --version` and `npm --version` again. |
+| `npm ci` fails or says `package-lock.json` is missing | Open the project folder that has `package.json` and `package-lock.json`, check internet access, and rerun `npm ci`. |
+| `db:start` cannot reach Docker | Start Colima with the `maxfinder-local` profile or Docker Desktop with Linux containers. Retry the `docker ... info` command above. If you set `DOCKER_HOST` or Vercel settings in the terminal, remove those overrides and try again. |
+| The browser cannot open Max Finder, or a port is already in use | Check that `npm run dev` or `npm start` is still running and that you opened `http://127.0.0.1:3041`. If `npm start` cannot find a build, run `npm run build` first. If another service is using `3041`, `55321`, `55322`, or `55324`, stop only the conflicting service you control. Do not reset an unrelated database. |
+| `.env.local` is rejected | The setup will not overwrite mismatched settings. Move the file to a private backup outside the project folder and rerun `npm run db:start`. If the file has the right settings but the permissions are too broad, on Mac run `chmod 600 .env.local`. On Windows, use NTFS and do not share the file with other users. |
 | No confirmation email or sign-in fails after the link | Locally, check the test inbox on port `55324` and use `127.0.0.1` in both tabs. For hosted setup, check the Auth Site URL, same-host link, and Supabase sender restriction. Use a team inbox until custom SMTP is verified. |
 | Local health check returns `503`, or the Preview build rejects the database | For local use, verify `db:start` completed. For Preview, check `PREVIEW_DATABASE_URL`, stage, project reference, transaction pooler port, and matching CA. A Production `DATABASE_URL` cannot substitute for the Preview value. |
 | Search says address lookup is not configured or is unavailable | Check `GEOCODING_URL` and the service's reachability from the app. Restart the local app or redeploy after changing the variable. Retry briefly if the app says the lookup is busy. For a lost report you can keep the pin and continue; a Spotting needs a verified public address. |
