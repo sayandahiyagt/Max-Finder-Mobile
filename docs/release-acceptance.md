@@ -1,4 +1,6 @@
-# Version A release acceptance
+# Maintainer release acceptance
+
+This is a technical checklist and record of pre-release testing for Version 1.0. It does not certify a live deployment.
 
 ## Local result: passed
 
@@ -19,13 +21,13 @@ accounts, reports, Spottings, and media were removed after the run.
 
 ## Reproduce the local run
 
-Use the [local setup](../README.md#start-locally) and Node 24. Use a configured
+Use the [local setup](installation-guide.md#install-and-run-locally) and Node 24. Use a configured
 local geocoder with coverage for the test locations. Run `npm run lint`,
 `npm run lint:boundaries`, `npm run typecheck`, `npm test`, `npm run db:validate`,
 and `npm run build`.
 Start the built app with `npm start`, then run `npm run smoke:local`,
 `npm run test:map`, `npm run test:report-status`, and `npm run test:messages`.
-Version A uses `node:test` for its unit suite rather than Jest.
+The unit suite uses `node:test`.
 
 Use temporary data and three different accounts, one each for the report
 owner, finder, and unrelated viewer. Do not use real pet or contact data.
@@ -75,9 +77,9 @@ push, deployment, hosted database write, or production cutover.
 
 1. Confirm the Preview Supabase project is the intended hosted development
    project, distinct from Production. Compare its migration history to the
-   versioned SQL before applying anything. If it already runs the reference
-   schema, stop and review the differences rather than running the Version A
-   migrations over it. Do not import local fixtures or apply the local seed.
+   versioned SQL before applying anything. If the existing schema does not match
+   the migration history, stop and review the differences before applying
+   changes. Do not import local fixtures or apply the local seed.
 2. On a stable HTTPS Preview hostname, verify `VERCEL_ENV=preview`, the
    matching API URL, publishable and server-only secret keys, and the
    port `6543` pooler URL in `PREVIEW_DATABASE_URL` with the matching CA.
@@ -105,19 +107,19 @@ back without losing writes. Do not infer reunion consent for legacy reports.
 
 ## Hosted Preview result
 
-On 2026-11-29, the team approved replacing the Preview project's reference app
-data for Version A. The reference schema, data, and all seven Storage objects
-were backed up in protected local files outside this checkout. The development
-application schema, accounts, and legacy buckets were then replaced.
-All 11 Version A migrations are recorded,
-the CLI dry run reports no pending migrations, both photo buckets are private,
-and application tables have RLS with no direct client-role table privileges.
-Production was not changed.
+On 2026-11-29, the team approved rebuilding the Preview project's development
+database and Storage. The existing schema, data, and all seven Storage objects
+were backed up in protected local files outside this checkout. The team then
+replaced the development schema, accounts, and buckets. At the time of the
+check, all 11 migrations were recorded, the CLI dry run reported no pending
+migrations, both photo buckets were private, and application tables used RLS
+with no direct client-role table privileges. Production was not changed.
 
 The team also approved the public Nominatim Preview pilot described above.
 The explicit opt-in is covered by tests. Development Storage rejected the
 modern server key with `Invalid Compact JWS`; the matching legacy service-role
-JWT worked. The server-only compatibility setting is documented in the README.
+JWT worked. The server-only compatibility setting is documented in the
+[installation guide](installation-guide.md#deploy-on-vercel).
 
 The source based on `091a451` plus the local Preview changes passed lint, type
 checking, all 46 unit tests, Prisma validation, and the build under Node 24.
@@ -125,8 +127,8 @@ A Vercel upload dry run excluded credentials and generated artifacts. The first
 hosted build rejected the old `DATABASE_URL`. Updating the Preview-only secret
 to the development transaction pooler resolved the failure.
 
-[Version A Preview](https://max-finder-version-a-preview.vercel.app) is live
-behind Vercel Authentication. The [hosted deployment](https://vercel.com/sayandahiya-5476/max-finder-mobile/8C7PBvtAy9eXk5hWL2dm7E9vbfEq)
+[The Preview site](https://max-finder-version-a-preview.vercel.app) required
+Vercel Authentication. The [hosted deployment](https://vercel.com/sayandahiya-5476/max-finder-mobile/8C7PBvtAy9eXk5hWL2dm7E9vbfEq)
 passed 36 HTTP assertions for database health, map results, private media and
 contact fields, and owner/participant access. The browser checks covered
 live public-place geocoding, sign-in and sign-out, invalid photo rejection,
