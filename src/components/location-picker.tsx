@@ -63,9 +63,8 @@ export function LocationPicker({ initialLocation, layout, selectionRef, visible 
     void getDeviceCoordinates({ timeout: 8_000, maximumAge: 60_000 }).then(result => {
       if (!isCurrent(version)) return;
       if ("point" in result) setCenter(result.point);
-      else setFeedback({ kind: "status", text: "Device location unavailable. The map starts in New York City." });
     });
-  }, [isCurrent, revise, setFeedback, start]);
+  }, [isCurrent, revise, start]);
 
   function choose(place: Place, publicLocation = false) {
     setSelected(place);
@@ -117,7 +116,7 @@ export function LocationPicker({ initialLocation, layout, selectionRef, visible 
       {!layout && (
         <>
           <legend>Location</legend>
-          <p id={hintId}>Search for an address, click the map, or drag the pin. Use +/− or pinch to zoom. With the map focused, scroll to zoom or use the arrow keys to pan.</p>
+          <p id={hintId} hidden>Search for an address, click the map, or drag the pin. Use +/− or pinch to zoom. With the map focused, scroll to zoom or use the arrow keys to pan.</p>
           <PublicPlaceNotice />
         </>
       )}

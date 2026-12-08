@@ -8,7 +8,7 @@
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .actions a { margin: 0; }
-.actions a + a { background: var(--surface); color: var(--foreground); border: 1px solid #698379; }
+.actions a + a { background: var(--surface); color: var(--foreground); border: 1px solid var(--control-border); }
 
 .explore { display: grid; gap: 12px; margin-block-start: 16px; }
 .explore .location { margin: 0; gap: 10px; padding: 14px; }
@@ -28,7 +28,7 @@
   /* The previous track filled the search panel inside its padding and border. */
   inline-size: calc((100% - 30px) / 5);
   padding: 6px 8px 0;
-  border: 1px solid #698379;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   background: var(--surface);
   font-size: 0.8125rem;
@@ -43,7 +43,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  accent-color: var(--green);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 .activity { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
@@ -51,8 +51,8 @@
 .legend li { display: flex; align-items: center; gap: 8px; }
 .legend span { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
 
-.lost { --pin-color: #f08b39; }
-.spotted { --pin-color: #2884d3; }
+.lost { --pin-color: var(--map-lost); }
+.spotted { --pin-color: var(--map-spotted); }
 .legend span { background: var(--pin-color); }
 .pin { border-radius: 50%; }
 .pin::after {
@@ -68,13 +68,13 @@
   border: 2px solid #fff;
   box-shadow: 0 1px 5px #0009;
 }
-.pin:hover::after, .pin:focus-visible::after { outline: 2px solid #111a18; outline-offset: 2px; }
-.searchPin { background: #17624c; border: 3px solid #fff; border-radius: 4px; box-shadow: 0 1px 5px #0009; }
+.pin:hover::after, .pin:focus-visible::after { outline: 2px solid var(--background); outline-offset: 2px; }
+.searchPin { background: var(--map-search); border: 3px solid #fff; border-radius: 4px; box-shadow: 0 1px 5px #0009; }
 
 .smallButton {
   min-height: 44px;
   padding: 6px 12px;
-  border: 1px solid #698379;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   background: var(--surface);
   color: var(--foreground);
@@ -82,13 +82,13 @@
   font: inherit;
 }
 .smallButton:hover { text-decoration: underline; }
-.smallButton:active { box-shadow: inset 0 0 0 2px var(--green); }
+.smallButton:active { box-shadow: inset 0 0 0 2px var(--accent); }
 .preview {
   position: absolute;
   z-index: 1001;
   visibility: hidden;
   width: min(220px, calc(100% - 74px));
-  border: 1px solid #698379;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   background: var(--surface);
   box-shadow: 0 3px 12px #0008;
@@ -110,7 +110,7 @@
 .previewText :is(h2, p) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
 .previewText h2 { font-size: 0.9375rem; line-height: 1.35; }
 .previewText p { font-size: 0.75rem; }
-.previewAction { display: block; margin-top: 3px; color: var(--green); font-size: 0.8125rem; font-weight: 700; }
+.previewAction { display: block; margin-top: 3px; color: var(--accent); font-size: 0.8125rem; font-weight: 700; }
 
 @container (max-width: 565px) {
   .preview a {

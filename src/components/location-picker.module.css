@@ -44,7 +44,7 @@
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--green);
+  accent-color: var(--accent);
 }
 
 .location button:not(:disabled) {
@@ -52,10 +52,10 @@
   color: var(--foreground);
 }
 
-.location button:not(:disabled):active { box-shadow: inset 0 0 0 2px var(--green); }
+.location button:not(:disabled):active { box-shadow: inset 0 0 0 2px var(--accent); }
 .location p { color: var(--muted); }
 .location p[role="status"] { min-height: 1.55em; }
-.location p.error { color: #ffc0b8; }
+.location p.error { color: var(--error-text); }
 
 .results {
   display: grid;
@@ -75,7 +75,7 @@
 .pin {
   border: 3px solid white;
   border-radius: 50%;
-  background: #186748;
+  background: var(--map-search);
   box-shadow: 0 1px 4px #0009;
 }
 

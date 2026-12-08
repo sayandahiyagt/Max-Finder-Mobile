@@ -9,7 +9,6 @@ export default async function NewLostReportPage() {
   return (
     <section className="form-page report-page">
       <h1>Report A Lost Pet</h1>
-      <p>Fields marked * are required</p>
       <LostReportForm kind="create" reportId={randomUUID()} />
     </section>
   );

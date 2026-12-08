@@ -108,14 +108,16 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText,
   const defaultAddress = useRef<HTMLInputElement>(null);
   const address = consent?.address ?? defaultAddress;
   const results = useRef<HTMLUListElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const { field, confirmed, feedback } = lookup;
   const layout = consent?.layout;
   const requiresSelection = Boolean(layout && layout !== "explore");
+  const usesDialog = Boolean(consent && layout !== "explore");
   const canSearch = !field.selected && field.text.trim().length >= 2 && (Boolean(consent) || confirmed);
   const deviceOption = consent && (
     <>
       <span className={styles.searchSeparator}>or</span>
-      <button className={styles.useLocation} type="button" aria-haspopup="dialog"
+      <button className={styles.useLocation} type="button" aria-haspopup={usesDialog ? "dialog" : undefined}
         onClick={consent.onLocate}>Use current location</button>
     </>
   );
@@ -160,6 +162,7 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText,
                 event.preventDefault();
                 const first = results.current?.querySelector("button");
                 if (first) first.focus();
+                else if (layout === "explore") searchButton.current?.focus();
                 else search();
               } else if (event.key === "ArrowDown" && feedback.kind === "results") {
                 event.preventDefault();
@@ -171,9 +174,9 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText,
             }} />
         </label>
         {layout === "lost-report" && deviceOption}
-        <button className={consent ? styles.findAddress : undefined} type="button" disabled={!canSearch}
-          aria-haspopup={consent ? "dialog" : undefined} onClick={search}>
-          {consent ? "Find Address" : "Search address"}
+        <button ref={searchButton} className={consent ? styles.findAddress : undefined} type="button" disabled={!canSearch}
+          aria-haspopup={usesDialog ? "dialog" : undefined} onClick={search}>
+          {layout === "explore" ? "Confirm public address & search" : consent ? "Find Address" : "Search address"}
         </button>
         {layout !== "lost-report" && deviceOption}
         {!consent && (
@@ -215,8 +218,7 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText,
 
 export function PublicPlaceNotice({ id }: { id?: string }) {
   return <p id={id} className={styles.privacy}>
-    Address lookup sends your search or confirmed pin to <a href="https://operations.osmfoundation.org/policies/nominatim/">OpenStreetMap Nominatim</a>.
-    {" "}Use public places only. Don’t enter a home address or personal information.
+    Use public places only. Don’t enter a home address or personal information.
   </p>;
 }
 

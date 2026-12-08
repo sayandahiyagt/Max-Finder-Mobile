@@ -44,7 +44,15 @@ owner, finder, and unrelated viewer. Do not use real pet or contact data.
    in-app contact and verify that submission opens the report details. Use
    the test breed prefix with a different breed from
    either Spotting, so the description controls their order.
-3. Back as a visitor, search for the public place. Choose a five-mile
+3. Back as a visitor, click the Explore map and drag its search pin. Verify
+   both actions move the search center without a dialog or geocoding request.
+   Use current location and verify that only browser location permission is
+   needed. Check that address lookup requires an explicit public-place confirmation
+   through the lookup button, without a separate checkbox or dialog. Verify
+   that typing, pressing Enter in the address field, or moving the pin does
+   not independently trigger geocoding.
+   Verify that lost report creation, editing, and spotting still show their
+   public-address confirmation dialogs. Search for the public place. Choose a five-mile
    radius and filter by the last 24 hours, dog, and the breed prefix. Open
    a Spotting from its pin, then return and check the search, radius,
    and filters.

@@ -14,7 +14,7 @@ const icons = {
   lost: divIcon({ className: `${styles.pin} ${styles.lost}`, iconSize: [36, 36], iconAnchor: [18, 18] }),
   spotted: divIcon({ className: `${styles.pin} ${styles.spotted}`, iconSize: [36, 36], iconAnchor: [18, 18] }),
 };
-const radiusStyle = { color: "#17624c", weight: 2, fillOpacity: 0.08 };
+const radiusStyle = { color: "var(--map-search)", weight: 2, fillOpacity: 0.08 };
 
 class RadiusRenderer extends SVG {
   declare _map: LeafletMap;

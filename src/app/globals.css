@@ -1,11 +1,21 @@
 :root {
   color-scheme: dark;
-  --background: #111a18;
-  --surface: #1a2824;
-  --foreground: #e4eee9;
-  --muted: #9aada5;
-  --green: #55c99e;
-  --line: #2b4038;
+  --background: #171717;
+  --surface: #232323;
+  --header: #1d1d1d;
+  --surface-raised: #343434;
+  --foreground: #ededed;
+  --muted: #b0b0b0;
+  --accent: #d4d4d4;
+  --line: #414141;
+  --control-border: #777777;
+  --progress-track: #626262;
+  --error-text: #e6a4a4;
+  --danger-fill: #833e42;
+  --status-found: #9cbda7;
+  --map-lost: #c9824d;
+  --map-spotted: #4b83b1;
+  --map-search: #555555;
 }
 
 * { box-sizing: border-box; }
@@ -17,11 +27,11 @@ body {
   font: 1rem/1.55 Arial, Helvetica, sans-serif;
 }
 
-a { color: var(--green); }
+a { color: var(--accent); }
 a, summary, button, label { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 a:hover { color: var(--foreground); }
-:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .site-header {
   min-height: 66px;
@@ -31,7 +41,7 @@ a:hover { color: var(--foreground); }
   justify-content: space-between;
   column-gap: 18px;
   padding-inline: clamp(15px, 5vw, 76px);
-  background: #131f1b;
+  background: var(--header);
   border-bottom: 1px solid var(--line);
 }
 
@@ -45,7 +55,7 @@ a:hover { color: var(--foreground); }
   font-weight: 700;
 }
 .site-header button { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; }
-.site-header :is(a, button):hover { color: var(--green); text-decoration: underline; }
+.site-header :is(a, button):hover { color: var(--accent); text-decoration: underline; }
 .site-header button:active { color: var(--muted); }
 .brand { font-size: 1.25rem; }
 
@@ -63,7 +73,7 @@ h1 + p, h2 + p { margin-top: 8px; }
 main p { color: var(--muted); }
 
 .eyebrow {
-  color: var(--green);
+  color: var(--accent);
   font-size: 0.8125rem;
   font-weight: 700;
   margin-bottom: 6px;
@@ -77,7 +87,7 @@ main p { color: var(--muted); }
   background: var(--surface);
 }
 .faq-list summary { min-height: 44px; padding: 12px 18px; font-weight: 700; }
-.faq-list summary:hover { color: var(--green); }
+.faq-list summary:hover { color: var(--accent); }
 .faq-list details p { padding: 0 18px 14px; }
 
 .faq-guidance {
@@ -115,7 +125,7 @@ main p { color: var(--muted); }
   margin-top: 16px;
   border-radius: 8px;
   padding: 8px 14px;
-  background: var(--green);
+  background: var(--accent);
   color: var(--background);
   font-weight: 700;
   text-decoration: none;
@@ -146,23 +156,24 @@ main p { color: var(--muted); }
   border-radius: 999px;
   overflow: hidden;
 }
-.report-step-progress > span { background: #52665e; }
-.report-step-progress > [data-filled] { background: var(--green); }
+.report-step-progress > span { background: var(--progress-track); }
+.report-step-progress > [data-filled] { background: var(--accent); }
 .report-actions > .report-back {
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 8px 14px;
-  background: #a12b32;
-  color: white;
+  background: var(--surface);
+  color: var(--foreground);
   font-weight: 700;
   text-decoration: none;
 }
-.report-back:hover { background: #b3333b; text-decoration: underline; }
+.report-back:hover { background: var(--surface-raised); text-decoration: underline; }
 .stacked-form label { display: grid; gap: 4px; font-weight: 700; }
 .stacked-form :is(input, button, select, textarea) {
   min-width: 0;
   width: 100%;
   min-height: 44px;
-  border: 1px solid #698379;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 8px 12px;
   font: inherit;
@@ -171,12 +182,12 @@ main p { color: var(--muted); }
 .stacked-form select, .stacked-form input[type="file"] { cursor: pointer; }
 .stacked-form input[type="file"]:disabled { cursor: not-allowed; }
 .stacked-form textarea { resize: vertical; }
-.stacked-form button { background: var(--green); color: var(--background); font-weight: 700; }
+.stacked-form button { background: var(--accent); color: var(--background); font-weight: 700; }
 .stacked-form button:hover:not(:disabled) { text-decoration: underline; }
 .stacked-form button:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--background); }
 .stacked-form button:disabled { background: var(--surface); color: var(--muted); }
 .report-actions > button { width: auto; }
-.form-page .form-error { color: #ffc0b8; }
+.form-page .form-error { color: var(--error-text); }
 
 .account-reports { margin-top: 28px; }
 .report-list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
@@ -189,7 +200,7 @@ main p { color: var(--muted); }
   color: var(--foreground);
   text-decoration: none;
 }
-a.report-card:hover { border-color: var(--green); }
+a.report-card:hover { border-color: var(--accent); }
 a.report-card:hover strong { text-decoration: underline; }
 a.report-card:active { background: var(--background); }
 .report-card-details { display: grid; padding: 10px 14px; overflow-wrap: anywhere; }
@@ -230,7 +241,7 @@ a.report-card:active { background: var(--background); }
   display: grid;
   min-height: 44px;
   place-items: center;
-  color: var(--green);
+  color: var(--accent);
 }
 .photo-crop-dialog, .report-status-dialog, .public-location-dialog {
   width: min(600px, calc(100% - 24px));
@@ -245,18 +256,18 @@ a.report-card:active { background: var(--background); }
 .public-location-dialog { width: min(420px, calc(100% - 24px)); }
 .form-page .public-location-dialog p > a { display: inline; }
 .stacked-form .public-location-dialog button:first-of-type:not(:disabled) {
-  background: var(--green);
+  background: var(--accent);
   color: var(--background);
 }
 .stacked-form button.report-secondary:not(:disabled) { background: var(--background); color: var(--foreground); }
 .report-status > h2 { font-size: 1.5625rem; }
-.report-status button.report-delete:not(:disabled) { background: var(--background); color: #ff878d; }
-.report-status button.report-remove-confirm:not(:disabled) { background: #a12b32; color: white; }
+.report-status button.report-delete:not(:disabled) { background: var(--background); color: var(--error-text); }
+.report-status button.report-remove-confirm:not(:disabled) { background: var(--danger-fill); color: white; }
 .photo-crop-dialog p { color: var(--muted); }
 .photo-crop-dialog .photo-frame { border-radius: 8px; }
 .photo-crop-dialog .photo-crop-cancel { background: var(--background); color: var(--foreground); }
 .photo-crop-dialog .photo-crop-range { gap: 0; }
-.photo-crop-range input[type="range"] { padding-inline: 0; accent-color: var(--green); }
+.photo-crop-range input[type="range"] { padding-inline: 0; accent-color: var(--accent); }
 
 .public-detail { display: grid; gap: 16px; }
 .public-detail > .photo-frame { border: 1px solid var(--line); border-radius: 8px; }
@@ -282,7 +293,7 @@ a.report-card:active { background: var(--background); }
   overflow-wrap: anywhere;
 }
 .thread-received { background: var(--surface); border-bottom-left-radius: 2px; }
-.thread-sent { justify-self: end; background: #1d3a30; border-bottom-right-radius: 2px; }
+.thread-sent { justify-self: end; background: var(--surface-raised); border-bottom-right-radius: 2px; }
 .thread-message-meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .thread-message-meta time { color: var(--muted); font-size: 0.8125rem; }
 .thread-bubble p { color: var(--foreground); white-space: pre-wrap; margin-top: 4px; }
@@ -293,14 +304,26 @@ a.report-card:active { background: var(--background); }
 .match-details > span { color: var(--muted); font-size: 0.875rem; }
 
 .map-surface {
-  border: 1px solid #698379;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   overflow: hidden;
 }
 .map-surface .leaflet-container { height: clamp(260px, 44vh, 380px); background: var(--background); }
 .map-surface .leaflet-container:focus-visible { outline-offset: -4px; }
-.map-surface .leaflet-bar a { min-width: 44px; min-height: 44px; line-height: 44px; }
-.map-surface .leaflet-control-attribution a { color: #075585; }
+.map-surface .leaflet-bar { border: 1px solid var(--control-border); box-shadow: none; }
+.map-surface .leaflet-bar a {
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 44px;
+  background: var(--surface);
+  color: var(--foreground);
+  border-color: var(--line);
+}
+.map-surface .leaflet-bar a:is(:hover, :focus) { background: var(--surface-raised); }
+.map-surface .leaflet-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.map-surface .leaflet-bar a.leaflet-disabled { background: var(--background); color: var(--muted); cursor: not-allowed; }
+.map-surface .leaflet-container .leaflet-control-attribution { background: var(--surface); color: var(--muted); }
+.map-surface .leaflet-control-attribution a { color: var(--foreground); text-decoration: underline; }
 
 @media (max-width: 760px) {
   .faq-guidance { grid-template-columns: 1fr; }

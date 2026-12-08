@@ -12,7 +12,7 @@ import { ExploreLayers } from "./explore-layers";
 import styles from "./explore-map.module.css";
 import { MapSurface, wrappedCoordinates } from "./map-surface";
 import { PinPreview, type PinPreviewSelection } from "./pin-preview";
-import { PublicAddressDialog, PublicPlaceSearch, usePlaceLookup, type PublicAddressDialogHandle } from "./public-place-search";
+import { PublicPlaceSearch, usePlaceLookup } from "./public-place-search";
 
 type ActivityResult = { kind: "ready"; activity: MapActivity } | { kind: "error" };
 const activityOptions = { all: "All activity", lost: "Lost pet reports", spotted: "Spottings" } as const;
@@ -50,7 +50,6 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   const hint = useId();
   const map = useRef<LeafletMap>(null);
   const address = useRef<HTMLInputElement>(null);
-  const consentDialog = useRef<PublicAddressDialogHandle>(null);
   const [restored] = useState(() => readExplore(returnKey));
   const [mapKey] = useState(() => restored && returnKey ? returnKey : crypto.randomUUID());
   const [center, setCenter] = useState<Coordinates>(restored?.center ?? newYork);
@@ -131,11 +130,9 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
       if ("point" in result) {
         setCenter(result.point);
         replace("Current location", true);
-      } else {
-        setFeedback({ kind: "status", text: "Browsing New York City. Search for a place or move the search pin." });
       }
     });
-  }, [isCurrent, replace, restored, revise, setFeedback]);
+  }, [isCurrent, replace, restored, revise]);
 
   function choose(point: Coordinates, label: string) {
     closePreview();
@@ -145,9 +142,7 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   }
 
   function pickPin(point: Coordinates) {
-    if (consentDialog.current?.open(() => lookup.reverse(point, undefined, true))) {
-      choose(point, "Dropped pin");
-    }
+    choose(point, "Dropped pin");
   }
 
   async function locateDevice() {
@@ -157,7 +152,6 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
     if (!isCurrent(version)) return;
     if ("point" in result) {
       choose(result.point, "Current location");
-      lookup.reverse(result.point, undefined, true);
     } else setFeedback({ kind: "error", text: deviceLocationErrors[result.error] });
   }
 
@@ -176,14 +170,14 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
         <PublicPlaceSearch lookup={lookup} label="Search location" idleText=""
           consent={{
             layout: "explore", address,
-            onFind: () => consentDialog.current?.open(() => lookup.search(true)),
-            onLocate: () => consentDialog.current?.open(() => void locateDevice()),
+            onFind: () => lookup.search(true),
+            onLocate: () => void locateDevice(),
           }}
           onChoose={(place: Place) => choose(place, place.label)} />
-        <PublicAddressDialog ref={consentDialog} onChangeAddress={() => {
-          replace("", false);
-          address.current?.focus();
-        }} />
+        {lookup.field.selected && (
+          <button type="button" disabled={lookup.feedback.kind === "pending"}
+            onClick={() => lookup.reverse(center, undefined, true)}>Confirm public pin address</button>
+        )}
       </div>
       <details className={`stacked-form ${styles.filters}`}>
         <summary>Advanced filters</summary>
@@ -216,7 +210,7 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
           </label>
         </div>
       </details>
-      <p id={hint}>Click the map or drag the green pin to move the search center. Focus the map to scroll or use the arrow keys.</p>
+      <p id={hint} hidden>Click the map or drag the search pin to move the search center. Focus the map to scroll or use the arrow keys.</p>
       <div className={styles.map}>
         <MapSurface ref={map} center={center} radiusMiles={miles} camera={camera} label="Community map" descriptionId={hint}>
           <ExploreLayers center={center} miles={miles} pins={pins} onBounds={onBounds}

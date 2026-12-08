@@ -152,9 +152,11 @@ Storage verifies the signature. Never expose either credential to the browser.
 
 Explore starts with a one-mile radius around your device when permitted,
 or around New York City otherwise. Use the radius slider to choose from
-1 to 50 miles. Select **Find Address** or **Use current location**, click
-the map, or drag the green search pin. Confirm that the location is public
-before looking up its address. These controls move the Explore search.
+1 to 50 miles. Click the map, drag the search pin, or select **Use current
+location** to move the search center immediately, without a confirmation
+dialog. Address lookup is optional. Select **Confirm public address & search**
+or **Confirm public pin address** to confirm public input and perform the lookup. Moving the
+search pin does not automatically request an address.
 
 Use **Advanced filters** above the map to combine activity, time, species,
 and breed. Hover over, focus, or tap a pin to show its preview on the map.

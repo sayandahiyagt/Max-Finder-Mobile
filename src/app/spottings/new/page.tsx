@@ -7,7 +7,6 @@ export default function NewSpottingPage() {
   return (
     <section className="form-page report-page">
       <h1>Report A Spotting</h1>
-      <p>Fields marked * are required</p>
       <SpottingForm spottingId={randomUUID()} />
     </section>
   );
