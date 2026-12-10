@@ -1,6 +1,6 @@
 "use client";
 
-import type { Map as LeafletMap } from "leaflet";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { newYork, type Coordinates, type Place } from "../lib/location";
 import { deviceLocationErrors, getDeviceCoordinates } from "../lib/location-client";
@@ -48,7 +48,7 @@ function useMapActivity(query: string | undefined, attempt: number) {
 
 export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   const hint = useId();
-  const map = useRef<LeafletMap>(null);
+  const map = useRef<MapLibreMap>(null);
   const [restored] = useState(() => readExplore(returnKey));
   const [mapKey] = useState(() => restored && returnKey ? returnKey : crypto.randomUUID());
   const [center, setCenter] = useState<Coordinates>(restored?.center ?? newYork);
@@ -159,7 +159,8 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
     if (!instance) return;
     rememberExplore(mapKey, {
       center, miles, filters, field: lookup.field,
-      camera: { center: wrappedCoordinates(instance, instance.getCenter()), zoom: instance.getZoom() },
+      camera: { center: wrappedCoordinates(instance.getCenter()), zoom: instance.getZoom(),
+        pitch: instance.getPitch(), bearing: instance.getBearing() },
     });
   }
 

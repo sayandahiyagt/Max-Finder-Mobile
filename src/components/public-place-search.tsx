@@ -222,7 +222,7 @@ export function PublicPlaceNotice({ id }: { id?: string }) {
   </p>;
 }
 
-export type PublicAddressDialogHandle = { open: (onConfirm: () => void) => void };
+export type PublicAddressDialogHandle = { open: (onConfirm: () => void, onDecline?: () => void) => void };
 
 export function PublicAddressDialog({ ref, onChangeAddress }: {
   ref: Ref<PublicAddressDialogHandle>;
@@ -230,13 +230,13 @@ export function PublicAddressDialog({ ref, onChangeAddress }: {
 }) {
   const noticeId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const consentAction = useRef<(() => void) | null>(null);
+  const consentAction = useRef<{ confirm: () => void; decline?: () => void } | null>(null);
 
   useImperativeHandle(ref, () => ({
-    open(onConfirm) {
+    open(onConfirm, onDecline) {
       const element = dialog.current;
       if (!element || element.open) return;
-      consentAction.current = onConfirm;
+      consentAction.current = { confirm: onConfirm, decline: onDecline };
       element.showModal();
     },
   }), []);
@@ -252,13 +252,14 @@ export function PublicAddressDialog({ ref, onChangeAddress }: {
       onCancel={() => { consentAction.current = null; }}>
       <PublicPlaceNotice id={noticeId} />
       <button type="button" onClick={() => {
-        const onConfirm = consentAction.current;
+        const onConfirm = consentAction.current?.confirm;
         close();
         onConfirm?.();
       }}>I confirm I am using a public address</button>
       <button type="button" onClick={() => {
+        const onDecline = consentAction.current?.decline ?? onChangeAddress;
         close();
-        onChangeAddress();
+        onDecline();
       }}>I need to change the address</button>
     </dialog>
   );

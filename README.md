@@ -112,7 +112,7 @@ address lookup.
 Search is submit-only. Confirm that it’s a public place, then use **Search
 address** and choose a result. Placing a pin or using device location does not
 send coordinates to the geocoder. For a public pin, confirm it and use **Look
-up pin address**. The map separately loads OpenStreetMap tiles.
+up pin address**. The map separately loads OpenFreeMap vector tiles built from OpenStreetMap data.
 
 Set `GEOCODING_URL` to the origin of a Nominatim-compatible server to enable
 these lookups. For local tests, use a fixture at `http://127.0.0.1:<port>` or an
@@ -163,7 +163,7 @@ and breed. Hover over, focus, or tap a pin to show its preview on the map.
 Press Enter on a focused pin to reach its detail link.
 
 **Back to map** from a preview's detail page restores the search location,
-radius, filters, and view in the same browser tab. A direct detail link
+radius, filters, zoom, center, pitch, and bearing in the same browser tab. Explore starts in flat, north-up 2D mode. Use the 3D control to tilt the map and display building extrusions at closer zoom levels. Switch back to 2D to restore a flat, north-up view. A direct detail link
 without a saved view returns to the default Explore map. The detail URL
 does not contain the search location.
 

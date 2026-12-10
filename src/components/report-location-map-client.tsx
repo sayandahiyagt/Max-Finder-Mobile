@@ -1,20 +1,25 @@
 "use client";
 
-import { divIcon } from "leaflet";
-import { Marker } from "react-leaflet";
+import { useState } from "react";
 import type { Coordinates } from "../lib/location";
 import styles from "./explore-map.module.css";
-import { MapSurface } from "./map-surface";
+import { createMarkerElement, MapMarker, MapSurface } from "./map-surface";
 
-const pin = (color: string) => divIcon({
-  className: `${styles.pin} ${color}`, iconSize: [36, 36], iconAnchor: [18, 18],
-});
-const icons = { lost: pin(styles.lost), spotted: pin(styles.spotted) };
+type ActivityType = "lost" | "spotted";
 
-export function ReportLocationMapClient({ point, type }: { point: Coordinates; type: keyof typeof icons }) {
+function ReportPin({ point, type }: { point: Coordinates; type: ActivityType }) {
+  const [element] = useState(() => {
+    const marker = createMarkerElement(`${styles.pin} ${styles[type]}`, 36);
+    marker.style.pointerEvents = "none";
+    return marker;
+  });
+  return <MapMarker point={point} element={element} />;
+}
+
+export function ReportLocationMapClient({ point, type }: { point: Coordinates; type: ActivityType }) {
   return (
     <MapSurface center={point} label={type === "lost" ? "Last seen location" : "Spotting location"}>
-      <Marker position={[point.latitude, point.longitude]} icon={icons[type]} keyboard={false} interactive={false} />
+      <ReportPin point={point} type={type} />
     </MapSurface>
   );
 }

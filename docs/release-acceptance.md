@@ -150,3 +150,39 @@ confirmation, and sign-in after signing out with a project-team inbox.
 The default Supabase sender remains restricted to project-team addresses.
 Configure custom SMTP before inviting other testers. No production deployment
 or merge was made.
+
+## MapLibre / OpenFreeMap migration — local verification
+
+On 2026-12-10, the local `feature/maplibre-openfreemap` branch based on
+`b99a4ae` replaced Leaflet with MapLibre GL JS 6.21.0 and OpenFreeMap.
+
+Verified against the production build, isolated local Supabase, and the
+local Atlanta geocoder:
+
+- Native vector rendering, provider attribution, optional 3D perspective,
+  and responsive desktop and mobile layout.
+- Explore radius queries, marker dragging, keyboard previews, focus-gated
+  wheel zoom, and Back to map camera restoration.
+- Explicit address lookup without automatic geocoding on typing or Enter.
+- Spotting consent, confirmed and rejected marker drags, and reverse lookup.
+- Authenticated lost report creation, hidden-step restoration, and editing.
+- TypeScript, ESLint, module boundaries, Prisma validation, production build,
+  local smoke, map, report lifecycle, and messaging integration checks.
+- 62 unit tests passed; one Windows-specific test was skipped on macOS.
+
+The temporary authenticated browser fixtures were removed. No hosted database
+changes, deployment, push, or merge were performed.
+
+Application source increased from 5,007 to 5,069 lines. The production
+JavaScript chunks increased from approximately 877 KB to 1.81 MB, plus a
+524 KB module worker (151 KB gzip). Aggregate CSS increased from 28 KB to
+161 KB. These are generated asset sizes, not per-page transfer measurements.
+The preliminary production build measurement improved from 4.92 to 3.58
+seconds; this does not establish improved interactive rendering performance.
+
+The dependency audit retained the two pre-existing transitive findings:
+critical `cross-spawn` and low-severity `minimatch`. Remediate these separately.
+
+Desktop, 3D, mobile, creation and editing screenshots were captured. Automated
+Chromium checks passed; visual inspection and physical mobile-device gesture
+performance require separate confirmation before hosted release approval.

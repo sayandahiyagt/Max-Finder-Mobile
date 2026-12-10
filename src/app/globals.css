@@ -307,22 +307,38 @@ a.report-card:active { background: var(--background); }
   border-radius: 8px;
   overflow: hidden;
 }
-.map-surface .leaflet-container { height: clamp(260px, 44vh, 380px); background: var(--background); }
-.map-surface .leaflet-container:focus-visible { outline-offset: -4px; }
-.map-surface .leaflet-bar { border: 1px solid var(--control-border); box-shadow: none; }
-.map-surface .leaflet-bar a {
-  min-width: 44px;
+.map-surface { position: relative; }
+.map-surface .map-canvas { height: clamp(260px, 44vh, 380px); background: var(--background); }
+.map-surface .maplibregl-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.map-surface .maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--control-border); box-shadow: none; }
+.map-surface .maplibregl-ctrl-group button, .map-surface button.map-perspective {
+  width: 44px;
+  height: 44px;
   min-height: 44px;
-  line-height: 44px;
+  padding: 0;
+  border: 0;
   background: var(--surface);
   color: var(--foreground);
-  border-color: var(--line);
 }
-.map-surface .leaflet-bar a:is(:hover, :focus) { background: var(--surface-raised); }
-.map-surface .leaflet-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-.map-surface .leaflet-bar a.leaflet-disabled { background: var(--background); color: var(--muted); cursor: not-allowed; }
-.map-surface .leaflet-container .leaflet-control-attribution { background: var(--surface); color: var(--muted); }
-.map-surface .leaflet-control-attribution a { color: var(--foreground); text-decoration: underline; }
+.map-surface .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+.map-surface .maplibregl-ctrl-icon { filter: invert(1); }
+.map-surface .maplibregl-ctrl-group button:hover:not(:disabled), .map-surface button.map-perspective:hover { background: var(--surface-raised); }
+.map-surface button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.map-surface .maplibregl-ctrl-attrib { background: var(--surface); color: var(--muted); }
+.map-surface .maplibregl-ctrl-attrib a { color: var(--foreground); text-decoration: underline; }
+.map-surface .maplibregl-ctrl-attrib-button { min-height: 0; min-width: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
+.map-surface button.map-perspective {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  right: 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.map-surface .map-status { padding: 8px 12px; font-size: 0.875rem; }
 
 @media (max-width: 760px) {
   .faq-guidance { grid-template-columns: 1fr; }
