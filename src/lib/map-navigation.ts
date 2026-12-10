@@ -5,7 +5,7 @@ import { readSpecies } from "./pet-options.ts";
 
 type MapActivity = Exclude<MapRequest["activityType"], "all">;
 export type ExploreFilters = Pick<MapRequest, "activityType" | "timeRangeDays" | "breed"> & { species: string };
-export type MapCamera = { center: Coordinates; zoom: number };
+export type MapCamera = { center: Coordinates; zoom: number; pitch: number; bearing: number };
 export type ExploreSnapshot = {
   center: Coordinates;
   field: { text: string; selected: boolean };
@@ -53,14 +53,18 @@ export function readExplore(key: string | null): ExploreSnapshot | null {
     const species = filters.species === "" ? "" : readSpecies(filters.species);
     const { breed } = filters;
     const viewCenter = point(camera.center);
-    const { zoom } = camera;
+    const { zoom, pitch = 0, bearing = 0 } = camera;
     if (!activityType || !timeRangeDays || species === undefined || typeof breed !== "string" ||
       breed.length > 100 || breed.includes("\0") || !viewCenter || typeof zoom !== "number" ||
-      !Number.isFinite(zoom) || zoom < 0 || zoom > 19) return null;
+      !Number.isFinite(zoom) || zoom < 0 || zoom > 19 || typeof pitch !== "number" ||
+      !Number.isFinite(pitch) || pitch < 0 || pitch > 60 || typeof bearing !== "number" ||
+      !Number.isFinite(bearing) || Math.abs(bearing) > 180) return null;
+    // Legacy snapshots used 256-pixel tiles; MapLibre uses a 512-pixel zoom scale.
+    const restoredZoom = camera.pitch === undefined && camera.bearing === undefined ? Math.max(0, zoom - 1) : zoom;
     return {
       center: searchCenter, field: { text: field.text, selected: field.selected }, miles,
       filters: { activityType, timeRangeDays, species, breed },
-      camera: { center: viewCenter, zoom },
+      camera: { center: viewCenter, zoom: restoredZoom, pitch, bearing },
     };
   } catch {
     return null;

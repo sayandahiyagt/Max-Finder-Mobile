@@ -16,8 +16,8 @@ This is the first public release of Max Finder Mobile. If you have a link from t
 
 ### Browse the map and find possible matches
 
-- Open **Explore** without signing in. The map starts with a one-mile radius around your device if you allow location access, or around New York City otherwise. Move the search point or use **Find Address**, set a radius of 1 to 50 miles, and use **Advanced filters** to narrow by activity, time, species, or breed.
-- Hover over, tap, or focus a pin to open its preview. Open the detail page to see the photo, location, and time. **Back to map** restores your search and filters in the same browser tab. A search point is never saved as a report pin.
+- Open **Explore** without signing in. The map starts with a one-mile radius around your device if you allow location access, or around New York City otherwise. Move the search point by clicking or dragging, or use **Use current location**. Select **Confirm public address & search** to look up a public place. Set a radius of 1 to 50 miles, and use **Advanced filters** to narrow by activity, time, species, or breed.
+- Hover over, tap, or focus a pin to open its preview. Open the detail page to see the photo, location, and time. **Back to map** restores your search, filters, and camera perspective in the same browser tab. Use the 3D control to tilt the map and display buildings at closer zoom levels, or return to flat, north-up 2D mode. A search point is never saved as a report pin.
 - An active lost report lists up to 30 possible matches and explains their order. Eligible Spottings are of the same species, within 25 miles, and observed in the 30 days starting when the pet was last seen. Observations closer to the last-seen place and time rank higher, with breed, description, and estimated weight considered when available. A match is a lead, not an identification.
 
 ### Report a lost pet or a Spotting
@@ -42,7 +42,7 @@ The **FAQ** has advice for reporting and staying safe, plus contacts for Atlanta
 
 - **Hosted signup is limited to team inboxes with the default mail service.** A site maintainer must configure custom email delivery and test it with a non-team inbox before opening signup to the public.
 - **A Spotting cannot publish without a verified public address.** Try again shortly if address lookup is busy. If no public address can be verified, you can still publish a lost report using its pin, but not a Spotting.
-- **Address lookup is for public places only.** The low-volume public lookup service has no autocomplete and can be unavailable. Don't enter home addresses or personal information. Map images load separately from OpenStreetMap.
+- **Address lookup is for public places only.** The low-volume public lookup service has no autocomplete and can be unavailable. Don't enter home addresses or personal information. OpenFreeMap vector tiles, built from OpenStreetMap data, load separately from address lookup.
 - **A lost report without a saved photo needs one before you can save edits.** A fresh local installation starts without sample accounts or reports.
 
 The [release notes](docs/release-notes.md#known-issues-and-limitations) list the open dependency findings and [features not included in 1.0](docs/release-notes.md#deferred-work).

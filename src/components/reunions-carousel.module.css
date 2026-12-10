@@ -16,5 +16,5 @@
 .cards > li { flex: 0 0 min(86%, 22rem); scroll-snap-align: start; }
 .cards > li:only-child { flex-basis: min(100%, 22rem); }
 .details { gap: 4px; font-size: 0.875rem; }
-.details .found { color: var(--green); }
+.details .found { color: var(--status-found); }
 .description { white-space: pre-wrap; }

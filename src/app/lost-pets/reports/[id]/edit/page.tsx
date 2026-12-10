@@ -23,7 +23,6 @@ export default async function EditLostReportPage({ params }: PageProps<"/lost-pe
         reunionShared={report.status === "FOUND" && report.reunionShared} />
       {report.status === "LOST" ? (
         <>
-          <p>Fields marked * are required</p>
           <LostReportForm key={report.id} kind="edit" report={report} />
           <SpottingMatches report={{ ...report, lastSeenAt: new Date(report.lastSeenAt) }} />
         </>

@@ -15,7 +15,7 @@ If you were not given a website link, use the [local installation steps](#instal
 | A supported Mac or Windows PC | On Mac, use an Apple silicon or Intel Mac that can run [Colima](https://github.com/abiosoft/colima) with the [Docker CLI](https://docs.docker.com/reference/cli/docker/). On Windows, use a PC that meets the [Docker Desktop requirements](https://docs.docker.com/desktop/setup/install/windows-install/), including hardware virtualization and at least 8 GB of RAM. Use a local drive that supports Windows file permissions, such as NTFS. Leave room for the app files, dependencies, and [local database and container images](https://supabase.com/docs/guides/local-development). |
 | Node.js and npm | Install [Node.js 24](https://nodejs.org/en/download) for your operating system. The installer includes npm, which downloads the app's libraries. |
 | Git or a ZIP download | [Git](https://git-scm.com/downloads) is optional if you download the ZIP in the next section. |
-| A current browser and internet access | Internet access is needed to download the code, libraries, and database images, and to load map images from OpenStreetMap. You can deny location permission and move the map yourself. |
+| A current browser and internet access | Internet access is needed to download the code, libraries, and database images, and to load OpenFreeMap vector tiles built from OpenStreetMap data. You can deny location permission and move the map yourself. |
 | An address lookup service, if you need it | A [Nominatim-compatible service](#enable-address-lookup-and-spotting-publication) is required for address search and publishing Spottings. You can browse, register, and submit a lost report using only a pin without setting up that service. |
 
 Open **Terminal** in Applications → Utilities on Mac, or **PowerShell** from the Start menu on Windows. Paste each command one line at a time and press Enter. Check Node.js and npm before continuing:
@@ -71,7 +71,7 @@ npm ci
 npm run db:start
 ```
 
-`npm ci` installs the app's libraries in `node_modules/`. They include Next.js, React, Prisma, Supabase, and Leaflet. You don't need to install them one by one or install PostgreSQL separately.
+`npm ci` installs the app's libraries in `node_modules/`. They include Next.js, React, Prisma, Supabase, and MapLibre GL JS. You don't need to install them one by one or install PostgreSQL separately.
 
 `npm run db:start` starts Supabase on your computer, sets up the database and photo storage, and creates a settings file called `.env.local` in the project folder. The first start can take longer while Docker downloads its images. Wait for the message that Supabase is ready. Keep `.env.local` private. The database starts without sample accounts or reports.
 
