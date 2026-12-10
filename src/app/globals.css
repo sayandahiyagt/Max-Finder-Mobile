@@ -254,7 +254,6 @@ a.report-card:active { background: var(--background); }
 :is(.photo-crop-dialog, .report-status-dialog, .public-location-dialog):not([open]) { display: none; }
 :is(.photo-crop-dialog, .report-status-dialog, .public-location-dialog)::backdrop { background: rgb(0 0 0 / 70%); }
 .public-location-dialog { width: min(420px, calc(100% - 24px)); }
-.form-page .public-location-dialog p > a { display: inline; }
 .stacked-form .public-location-dialog button:first-of-type:not(:disabled) {
   background: var(--accent);
   color: var(--background);

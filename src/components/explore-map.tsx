@@ -49,7 +49,6 @@ function useMapActivity(query: string | undefined, attempt: number) {
 export function ExploreMap({ returnKey }: { returnKey: string | null }) {
   const hint = useId();
   const map = useRef<LeafletMap>(null);
-  const address = useRef<HTMLInputElement>(null);
   const [restored] = useState(() => readExplore(returnKey));
   const [mapKey] = useState(() => restored && returnKey ? returnKey : crypto.randomUUID());
   const [center, setCenter] = useState<Coordinates>(restored?.center ?? newYork);
@@ -169,7 +168,7 @@ export function ExploreMap({ returnKey }: { returnKey: string | null }) {
       <div className={`stacked-form ${styles.location}`}>
         <PublicPlaceSearch lookup={lookup} label="Search location" idleText=""
           consent={{
-            layout: "explore", address,
+            layout: "explore",
             onFind: () => lookup.search(true),
             onLocate: () => void locateDevice(),
           }}

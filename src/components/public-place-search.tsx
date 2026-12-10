@@ -88,7 +88,7 @@ const layoutClass = {
   "lost-report": styles.lostReportSearch,
   "edit-lost-report": styles.inlineSearch,
   spotting: styles.spottingSearch,
-  explore: styles.inlineSearch,
+  explore: styles.exploreSearch,
 };
 
 export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText, label = "Location address" }: {
@@ -97,7 +97,7 @@ export function PublicPlaceSearch({ lookup, onChoose, onEdit, consent, idleText,
   onEdit?: () => void;
   consent?: {
     layout: PublicPlaceSearchLayout;
-    address: RefObject<HTMLInputElement | null>;
+    address?: RefObject<HTMLInputElement | null>;
     onFind: () => void;
     onLocate: () => void;
   };
@@ -222,7 +222,7 @@ export function PublicPlaceNotice({ id }: { id?: string }) {
   </p>;
 }
 
-export type PublicAddressDialogHandle = { open: (onConfirm: () => void) => boolean };
+export type PublicAddressDialogHandle = { open: (onConfirm: () => void) => void };
 
 export function PublicAddressDialog({ ref, onChangeAddress }: {
   ref: Ref<PublicAddressDialogHandle>;
@@ -235,10 +235,9 @@ export function PublicAddressDialog({ ref, onChangeAddress }: {
   useImperativeHandle(ref, () => ({
     open(onConfirm) {
       const element = dialog.current;
-      if (!element || element.open) return false;
+      if (!element || element.open) return;
       consentAction.current = onConfirm;
       element.showModal();
-      return true;
     },
   }), []);
 

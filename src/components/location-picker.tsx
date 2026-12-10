@@ -84,7 +84,7 @@ export function LocationPicker({ initialLocation, layout, selectionRef, visible 
   }
 
   function confirmPublicPin(onConfirm: () => void) {
-    return consentDialog.current?.open(() => {
+    consentDialog.current?.open(() => {
       lookup.confirm(true);
       onConfirm();
     });

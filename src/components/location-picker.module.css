@@ -20,7 +20,7 @@
   gap: 8px;
 }
 
-.search:is(.spottingSearch, .inlineSearch) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.search:is(.spottingSearch, .inlineSearch, .exploreSearch) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .search.lostReportSearch { grid-template-columns: minmax(0, 1fr) auto auto; }
 .lostReportSearch .findAddress { grid-column: 1 / -1; }
 
@@ -80,6 +80,14 @@
 }
 
 .privacy { font-size: 0.875rem; }
+
+.exploreSearch > label { min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 48em) {
+  .search.exploreSearch { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+  .exploreSearch > label { grid-column: 1 / -1; }
+  .exploreSearch :is(.findAddress, .useLocation) { padding-inline: 8px; line-height: 1.2; }
+}
 
 @media (max-width: 480px) {
   .search { grid-template-columns: minmax(0, 1fr); }
